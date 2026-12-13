@@ -75,7 +75,9 @@ struct AnimationReturnType {
 	// SD card stays off HSPI, i.e. in SD-MMC mode. With SPI-SD, SdCard.cpp's spiSD(HSPI) and FastLED
 	// end up driving the same peripheral concurrently -- an SPI HAL assert plus LED-refresh timeouts,
 	// i.e. a reboot loop (forum #4758). Leaving the macro undefined falls back to the RMT driver.
-	#ifdef SD_MMC_1BIT_MODE
+	// On the ESP32-S3 SPI2_HOST is FSPI, the bus of Arduino's default SPI object -- the one the
+	// RFID readers (MFRC522, PN5180) use. Same clash, same reboot loop: stay on RMT there.
+	#if defined(SD_MMC_1BIT_MODE) && !defined(CONFIG_IDF_TARGET_ESP32S3)
 		#define FASTLED_ESP32_USE_CLOCKLESS_SPI 1
 	#endif
 
