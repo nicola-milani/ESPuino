@@ -131,8 +131,10 @@
     // L'alimentazione passa da un GPIO perche' un WS2812 assorbe ~1 mA
     // anche spento, e il deep sleep deve stare sotto il milliampere.
     #ifdef BOX_V0
-        // Il WS2812 che la Freenove ha gia' sulla scheda, sempre alimentato.
-        #define LED_PIN                     48
+        // Un WS2812 singolo sotto il coperchio, alimentato dal 3,3 V (cosi'
+        // il segnale a 3,3 V basta). Quello della Freenove, sul 48, sta
+        // dentro il box e non si vedrebbe: resta spento.
+        #define LED_PIN                     13
     #else
         #define LED_PIN                     12
         #define BOX_LED_PWR                 13
