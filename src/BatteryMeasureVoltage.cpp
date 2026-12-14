@@ -111,7 +111,11 @@ bool Battery_IsLow(void) {
 }
 
 bool Battery_IsCritical(void) {
-	return Battery_GetVoltage() < warningCriticalVoltage;
+	// [BOX] Sotto i 2 V non c'e' una cella da proteggere: il box va dalla USB
+	// (al banco, o con la cella staccata). Spegnersi li' vorrebbe dire
+	// riaddormentarsi a ogni avvio, senza modo di cambiare l'impostazione.
+	const float voltage = Battery_GetVoltage();
+	return voltage >= 2.0f && voltage < warningCriticalVoltage;
 }
 
 #else
