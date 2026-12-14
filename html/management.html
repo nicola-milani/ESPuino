@@ -428,6 +428,16 @@
 			.bt-device-actions { width: 100%; display: flex; justify-content: flex-end; gap: .5rem; margin-top: .5rem; }
 		}
 </style>
+	<style>
+		/* occhietto per mostrare la password che si sta scrivendo */
+		.pwd-box { position: relative; }
+		.pwd-box > input { padding-right: 2.6em !important; }
+		.pwd-occhio { position: absolute; top: 0; right: 0; bottom: 0; width: 2.6em; border: 0; background: none;
+			padding: 0; margin: 0; color: inherit; opacity: .6; cursor: pointer; display: flex;
+			align-items: center; justify-content: center; }
+		.pwd-occhio:hover, .pwd-occhio:focus-visible { opacity: 1; }
+		.pwd-occhio svg { width: 1.25em; height: 1.25em; }
+	</style>
 </head>
 
 <body>
@@ -6290,6 +6300,49 @@
 				document.getElementById("genitoriCopiaGiorno").addEventListener("click", () => {
 					const giorni = leggiTabella();
 					disegnaTabella(Array.from({ length: 7 }, () => giorni[0].map((f) => ({ ...f }))));
+				});
+			});
+		})();
+	</script>
+	<script>
+		// Occhietto accanto a ogni campo password: sul telefono si sbaglia facile a
+		// scrivere, e senza vederla non si capisce dove. Icone disegnate qui, niente
+		// dalla rete. Il margine del campo passa al contenitore, cosi' il pulsante
+		// resta alto quanto il campo.
+		(function () {
+			const OCCHIO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+			const CHIUSO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
+			function testo(chiave, riserva) {
+				return (window.i18next && i18next.exists && i18next.exists(chiave)) ? i18next.t(chiave) : riserva;
+			}
+			function aggiorna(campo, tasto) {
+				const visibile = campo.type === "text";
+				tasto.innerHTML = visibile ? CHIUSO : OCCHIO;
+				tasto.setAttribute("aria-pressed", String(visibile));
+				tasto.setAttribute("aria-label", visibile ? testo("passwordToggle.hide", "Nascondi la password")
+					: testo("passwordToggle.show", "Mostra la password"));
+			}
+			document.addEventListener("DOMContentLoaded", function () {
+				document.querySelectorAll('input[type="password"]').forEach(function (campo) {
+					const box = document.createElement("div");
+					box.className = "pwd-box";
+					const cs = getComputedStyle(campo);
+					box.style.marginTop = cs.marginTop;
+					box.style.marginBottom = cs.marginBottom;
+					campo.style.marginTop = "0";
+					campo.style.marginBottom = "0";
+					campo.parentNode.insertBefore(box, campo);
+					box.appendChild(campo);
+					const tasto = document.createElement("button");
+					tasto.type = "button";
+					tasto.className = "pwd-occhio";
+					box.appendChild(tasto);
+					aggiorna(campo, tasto);
+					tasto.addEventListener("click", function () {
+						campo.type = campo.type === "password" ? "text" : "password";
+						aggiorna(campo, tasto);
+						campo.focus();
+					});
 				});
 			});
 		})();

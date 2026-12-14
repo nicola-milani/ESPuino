@@ -736,5 +736,9 @@
 		"currvoltage": "Aktuelle Batteriespannung: {{currvoltage}} V",
 		"chargelevel": "Aktuelle Batterieladung: {{chargelevel}} %",
 		"hallsensor": "Hall-Sensor Nullfeldwert: {{hsnullfieldvalue}}, aktueller Wert: {{hsactual}}, Differenz:{{hsdiff}}, letzter WaitFor-Zustand:{{hslastwaitforstate}} (Wartezeit:{{hswaited}} ms)"
+	},
+	"passwordToggle": {
+		"show": "Passwort anzeigen",
+		"hide": "Passwort verbergen"
 	}
 }

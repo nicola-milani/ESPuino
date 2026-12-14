@@ -788,5 +788,9 @@
 		"ven": "Venerdì",
 		"sab": "Sabato",
 		"dom": "Domenica"
+	},
+	"passwordToggle": {
+		"show": "Mostra la password",
+		"hide": "Nascondi la password"
 	}
 }
