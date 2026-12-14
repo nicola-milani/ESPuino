@@ -2638,8 +2638,8 @@ void handleGetWiFiConfig(AsyncWebServerRequest *request) {
 void handlePostWiFiConfig(AsyncWebServerRequest *request, JsonVariant &json) {
 	const JsonObject &jsonObj = json.as<JsonObject>();
 
-	// always perform perform a WiFi scan on startup?
-	bool alwaysScan = jsonObj["scanOnStart"];
+	// always perform perform a WiFi scan on startup? (keep the current value if not sent)
+	bool alwaysScan = jsonObj["scanOnStart"] | gPrefsSettings.getBool("ScanWiFiOnStart", false);
 	gPrefsSettings.putBool("ScanWiFiOnStart", alwaysScan);
 
 	// hostname
@@ -2650,21 +2650,24 @@ void handlePostWiFiConfig(AsyncWebServerRequest *request, JsonVariant &json) {
 		return;
 	}
 
-	// ESPuino's own access-point (used as fallback when no known WiFi is available)
-	String strApSSID = jsonObj["apSSID"];
+	// ESPuino's own access-point (used as fallback when no known WiFi is available).
+	// The setup page (accesspoint.html) sends only hostname and scan option: missing
+	// AP fields keep their current value instead of failing the whole request, which
+	// silently dropped the hostname.
+	String strApSSID = jsonObj["apSSID"].isNull() ? Wlan_GetApSSID() : jsonObj["apSSID"].as<String>();
 	if (!Wlan_ValidateApSSID(strApSSID)) {
 		Log_Println("AP SSID validation failed", LOGLEVEL_ERROR);
 		request->send(400, "text/plain; charset=utf-8", "AP SSID validation failed");
 		return;
 	}
-	String strApPassword = jsonObj["apPassword"];
+	String strApPassword = jsonObj["apPassword"].isNull() ? Wlan_GetApPassword() : jsonObj["apPassword"].as<String>();
 	if (!Wlan_ValidateApPassword(strApPassword)) {
 		Log_Println("AP password validation failed", LOGLEVEL_ERROR);
 		request->send(400, "text/plain; charset=utf-8", "AP password validation failed");
 		return;
 	}
 	// minutes the AP stays open before auto-closing; 0 = never close automatically
-	uint32_t apTimeoutMinutes = jsonObj["apTimeout"] | 5;
+	uint32_t apTimeoutMinutes = jsonObj["apTimeout"] | Wlan_GetApTimeoutMinutes();
 
 	bool succ = Wlan_SetHostname(strHostname);
 	succ = succ && Wlan_SetApSSID(strApSSID);
