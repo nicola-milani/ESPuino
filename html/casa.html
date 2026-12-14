@@ -805,7 +805,8 @@
 			if (m === modello) { return; }
 			modello = m;
 			for (const svg of document.querySelectorAll('svg[data-modello]')) {
-				svg.hidden = svg.dataset.modello !== m;
+				// toggleAttribute e non .hidden: sugli <svg> la proprieta' non esiste
+				svg.toggleAttribute('hidden', svg.dataset.modello !== m);
 			}
 		}
 		function doveTessera() {
