@@ -182,6 +182,12 @@
 			margin: 0 auto;
 		}
 
+		/* Ci sono due disegni, 1.0 e v0: quello dell'altro modello ha
+		   hidden, che da solo perde contro il display: block qui sopra. */
+		.coperchio svg[hidden] {
+			display: none;
+		}
+
 		.stato {
 			display: flex;
 			flex-direction: column;
