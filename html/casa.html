@@ -651,6 +651,12 @@
 				<span class="pallino" aria-hidden="true">🎵</span>
 				<span><b>Nuova tessera musica</b><small>Appoggiala e scegli la canzone</small></span>
 			</button>
+			<button class="azione" data-apre="tessere">
+				<span class="pallino" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+						stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 10h6M7 14h10" /></svg></span>
+				<span><b>Le tessere</b><small>Quali ci sono e cosa fanno</small></span>
+			</button>
 			<button class="azione nanna" data-apre="nanna">
 				<span class="pallino" aria-hidden="true">🌙</span>
 				<span><b>Nanna</b><small>Blocca adesso, o imposta le fasce</small></span>
@@ -981,8 +987,110 @@
 				return;
 			}
 			const sonno = ev.target.closest('[data-nanna]');
-			if (sonno) { ev.stopPropagation(); nanna(sonno.dataset.nanna); }
+			if (sonno) { ev.stopPropagation(); nanna(sonno.dataset.nanna); return; }
+			const tessera = ev.target.closest('[data-tessera]');
+			if (tessera) { ev.stopPropagation(); apri(schedaTessera(tessera.dataset.tessera)); return; }
+			const cambia = ev.target.closest('[data-cambia]');
+			if (cambia) {
+				ev.stopPropagation();
+				sceltaCartella(cambia.dataset.tipo, cambia.dataset.cambia, true).then(apri);
+				return;
+			}
+			const dimentica = ev.target.closest('[data-dimentica]');
+			if (dimentica) { ev.stopPropagation(); apri(confermaDimentica(dimentica.dataset.dimentica)); return; }
+			const via = ev.target.closest('[data-via]');
+			if (via) { ev.stopPropagation(); dimenticaTessera(via.dataset.via); }
 		});
+
+		/* ---------------------------------------------------------------
+		   Le tessere gia' associate. Stanno nella memoria del box, non
+		   sulla microSD: le dice /rfid. Una storia (modi 3, 4, 16) riprende
+		   da dove era rimasta, il resto riparte dall'inizio; le tessere
+		   comando (modId) non hanno una cartella e qui non si toccano.
+		   --------------------------------------------------------------- */
+		const MODI_STORIA = [3, 4, 16];
+		let tessereNote = new Map();
+
+		function esc(t) {
+			return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+		}
+		function nomeTessera(t) {
+			if (!t.fileOrUrl) { return 'Tessera comando'; }
+			return t.fileOrUrl.replace(/\/+$/, '').split('/').pop() || t.fileOrUrl;
+		}
+		function tipoTessera(t) {
+			if (!t.fileOrUrl) { return 'comando'; }
+			return MODI_STORIA.includes(Number(t.playMode)) ? 'storia' : 'musica';
+		}
+
+		async function mostraTessere() {
+			const dove = E('elencoTessere');
+			if (!dove) { return; }
+			let elenco, ultima = '';
+			try {
+				elenco = await (await fetch('/rfid', { cache: 'no-store' })).json();
+				const s = await (await fetch('/stato', { cache: 'no-store' })).json();
+				ultima = s.ultimaTessera || '';
+			} catch (e) {
+				dove.innerHTML = '<p>Il box non risponde. Riprova fra poco.</p>';
+				return;
+			}
+			const tessere = (Array.isArray(elenco) ? elenco : []).filter(t => t && t.id && (t.fileOrUrl || t.modId));
+			tessereNote = new Map(tessere.map(t => [String(t.id), t]));
+			if (!tessere.length) {
+				dove.innerHTML = '<p>Nessuna tessera ancora. Usa «Nuova tessera storia» o «Nuova tessera musica».</p>';
+				return;
+			}
+			tessere.sort((a, b) => nomeTessera(a).localeCompare(nomeTessera(b), 'it'));
+			dove.innerHTML = tessere.map(t => {
+				const tipo = tipoTessera(t);
+				const segno = tipo === 'storia' ? '🧸' : tipo === 'musica' ? '🎵' : '⚙️';
+				const nota = String(t.id) === ultima ? ' · l\'ultima appoggiata' : '';
+				return `<button class="voce" data-tessera="${esc(t.id)}"><span>${segno} ${esc(nomeTessera(t))}</span><small>${tipo}${nota}</small></button>`;
+			}).join('');
+		}
+
+		function schedaTessera(id) {
+			const t = tessereNote.get(id);
+			if (!t) { return pannelli.tessere(); }
+			const tipo = tipoTessera(t);
+			const come = tipo === 'storia' ? 'Riprende da dove era rimasta.'
+				: tipo === 'musica' ? 'Riparte ogni volta dall\'inizio.'
+				: 'Fa un comando invece di suonare: si cambia dalle impostazioni avanzate.';
+			const cambia = tipo === 'comando' ? ''
+				: `<button class="primario" data-cambia="${esc(id)}" data-tipo="${tipo}">Cambia ${tipo === 'storia' ? 'storia' : 'canzone'}</button>`;
+			return `
+				<h2 id="foglioTitolo">${esc(nomeTessera(t))}</h2>
+				<p>Tessera ${tipo}. ${come}</p>
+				<p class="nota">${t.fileOrUrl ? 'Cartella: ' + esc(t.fileOrUrl) + '<br>' : ''}Codice: ${esc(id)}</p>
+				${cambia}
+				<button class="secondario" data-dimentica="${esc(id)}">Dimentica questa tessera</button>
+				<button class="secondario" data-apre="tessere">Indietro</button>`;
+		}
+
+		function confermaDimentica(id) {
+			const t = tessereNote.get(id);
+			return `
+				<h2 id="foglioTitolo">Dimentico «${esc(t ? nomeTessera(t) : id)}»?</h2>
+				<p>Appoggiandola non suonerà più niente. La puoi associare di nuovo quando vuoi,
+				con «Nuova tessera storia» o «Nuova tessera musica».</p>
+				<p class="esito" id="esitoDimentica"></p>
+				<button class="primario" data-via="${esc(id)}">Sì, dimenticala</button>
+				<button class="secondario" data-apre="tessere">No, torna all'elenco</button>`;
+		}
+
+		async function dimenticaTessera(id) {
+			const esito = E('esitoDimentica');
+			if (esito) { esito.textContent = 'Un momento…'; }
+			try {
+				const r = await fetch('/rfid?id=' + encodeURIComponent(id), { method: 'DELETE' });
+				if (!r.ok) { throw new Error(r.status); }
+				apri(pannelli.tessere());
+			} catch (e) {
+				if (esito) { esito.textContent = 'Non sono riuscito a dimenticarla. Riprova.'; }
+			}
+		}
+
 
 		/* ---------------------------------------------------------------
 		   Associare una tessera. Tre passi, e il primo non si puo' saltare:
@@ -1134,6 +1242,11 @@
 		const pannelli = {
 			storia: () => avviaAssociazione('storia'),
 			musica: () => avviaAssociazione('musica'),
+			tessere: () => (setTimeout(mostraTessere, 0), `
+				<h2 id="foglioTitolo">Le tessere</h2>
+				<div class="elenco" id="elencoTessere"><p>Leggo le tessere…</p></div>
+				<p class="nota">Tocca una tessera per cambiarle la storia o dimenticarla.</p>
+				<button class="secondario" data-chiudi>Chiudi</button>`),
 			nanna: () => `
 				<h2 id="foglioTitolo">Nanna</h2>
 				<p>Blocca subito, senza toccare le fasce impostate.</p>
