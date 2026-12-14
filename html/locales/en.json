@@ -788,5 +788,9 @@
 		"ven": "Friday",
 		"sab": "Saturday",
 		"dom": "Sunday"
+	},
+	"passwordToggle": {
+		"show": "Show password",
+		"hide": "Hide password"
 	}
 }
