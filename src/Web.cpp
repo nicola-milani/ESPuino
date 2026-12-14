@@ -3065,7 +3065,7 @@ static void handlePostComando(AsyncWebServerRequest *request) {
 	}
 	const String c = request->getParam("c")->value();
 
-	// Lista chiusa: sono gli stessi tre tasti che ha il bambino sul fronte,
+	// Lista chiusa: sono gli stessi tasti che ha il bambino sul fronte,
 	// niente di piu'. Un genitore in cucina deve poter mettere in pausa, non
 	// riconfigurare il box da una richiesta GET.
 	uint16_t comando;
@@ -3075,6 +3075,12 @@ static void handlePostComando(AsyncWebServerRequest *request) {
 		comando = CMD_FIRSTTRACK;
 	} else if (c == "prossimo") {
 		comando = CMD_NEXTTRACK;
+#ifdef BOX_V0
+	} else if (c == "volumegiu") {          // [BOX] v0: il volume e' su due tasti del bambino
+		comando = CMD_VOLUMEDOWN;
+	} else if (c == "volumesu") {           // mai oltre il massimo dei genitori, come il tasto
+		comando = CMD_VOLUMEUP;
+#endif
 	} else {
 		request->send(400, "text/plain; charset=utf-8", "comando sconosciuto");
 		return;
@@ -3099,6 +3105,11 @@ static void handleGetStatoBox(AsyncWebServerRequest *request) {
 	JsonObject root = doc.to<JsonObject>();
 
 	root["nome"] = Wlan_GetHostname();
+#ifdef BOX_V0
+	root["modello"] = "v0";                 // [BOX] la pagina casa disegna il cubo della v0
+#else
+	root["modello"] = "1.0";
+#endif
 
 	JsonObject suona = root["suona"].to<JsonObject>();
 	const bool c_e_qualcosa = gPlayProperties.playlist && gPlayProperties.playlist->size() > 0;

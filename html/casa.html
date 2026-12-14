@@ -574,7 +574,7 @@
 	<!-- ============================ CASA ============================ -->
 	<main class="schermo" id="casa" data-attivo>
 		<div class="coperchio">
-			<svg viewBox="0 0 100 140" role="img" aria-label="Il fronte del box">
+			<svg data-modello="1.0" hidden viewBox="0 0 100 140" role="img" aria-label="Il fronte del box">
 					<defs>
 						<radialGradient id="luce" cx="40%" cy="25%" r="80%">
 							<stop offset="0%" stop-color="#2A524A" />
@@ -596,14 +596,31 @@
 					<!-- LED di stato -->
 					<circle id="led" cx="92" cy="14" r="2" fill="#3EA76B" />
 					<!-- i tre tasti -->
-					<circle id="tastoDaCapo" class="tastoVivo" cx="18" cy="66" r="10" fill="#4A86B8" role="button" tabindex="0" aria-label="Da capo" />
-					<circle id="tastoProssimo" class="tastoVivo" cx="44" cy="66" r="10" fill="#4CAF6D" role="button" tabindex="0" aria-label="Il prossimo" />
-					<circle id="tastoPlay" class="tastoVivo" cx="76" cy="66" r="13" fill="#E87FA6" role="button" tabindex="0" aria-label="Play e pausa" />
+					<circle id="tastoDaCapo" class="tastoVivo" data-comando="dacapo" cx="18" cy="66" r="10" fill="#4A86B8" role="button" tabindex="0" aria-label="Da capo" />
+					<circle id="tastoProssimo" class="tastoVivo" data-comando="prossimo" cx="44" cy="66" r="10" fill="#4CAF6D" role="button" tabindex="0" aria-label="Il prossimo" />
+					<circle id="tastoPlay" class="tastoVivo" data-comando="playpausa" cx="76" cy="66" r="13" fill="#E87FA6" role="button" tabindex="0" aria-label="Play e pausa" />
 					<!-- scanso della tessera, in basso -->
 					<rect x="5" y="84" width="90" height="56" rx="3" fill="#102520" />
 					<g id="ospite">
 						<rect x="7.2" y="86" width="85.6" height="54" rx="3.2" fill="#D64540" opacity=".9" />
 					</g>
+				</svg>
+			<svg data-modello="v0" hidden viewBox="0 0 100 96" role="img" aria-label="Il box visto dal davanti, col coperchio">
+					<!-- La v0 e' un cubo: tasti sul fronte, tessera e LED sul coperchio.
+					     Fronte in pianta, coperchio e fianco destro di sbieco. -->
+					<polygon points="4,30 86,30 96,2 14,2" fill="#2A524A" />
+					<polygon points="86,30 96,2 96,65 86,93" fill="#122C27" />
+					<rect x="4" y="30" width="82" height="63" rx="1.5" fill="#1D4039" />
+					<!-- vassoio della tessera e LED di stato, sul coperchio -->
+					<polygon points="22.0,16.6 77.5,16.6 82.3,3.3 26.8,3.3" fill="#102520" />
+					<g id="ospiteV0"><polygon points="23.1,15.8 77.1,15.8 81.2,4.2 27.2,4.2" fill="#D64540" opacity=".9" /></g>
+					<ellipse cx="46.5" cy="25.9" rx="1.8" ry=".8" fill="#3EA76B" />
+					<!-- griglia dell'altoparlante -->
+					<circle cx="45.0" cy="70.3" r="11" fill="#102520" />
+					<g fill="#6E8B82" opacity=".65"><circle cx="38.5" cy="63.4" r="0.8" /><circle cx="37.2" cy="65.7" r="0.8" /><circle cx="38.5" cy="68.0" r="0.8" /><circle cx="37.2" cy="70.3" r="0.8" /><circle cx="38.5" cy="72.6" r="0.8" /><circle cx="37.2" cy="74.9" r="0.8" /><circle cx="38.5" cy="77.2" r="0.8" /><circle cx="41.1" cy="63.4" r="0.8" /><circle cx="39.8" cy="65.7" r="0.8" /><circle cx="41.1" cy="68.0" r="0.8" /><circle cx="39.8" cy="70.3" r="0.8" /><circle cx="41.1" cy="72.6" r="0.8" /><circle cx="39.8" cy="74.9" r="0.8" /><circle cx="41.1" cy="77.2" r="0.8" /><circle cx="43.7" cy="63.4" r="0.8" /><circle cx="42.4" cy="65.7" r="0.8" /><circle cx="43.7" cy="68.0" r="0.8" /><circle cx="42.4" cy="70.3" r="0.8" /><circle cx="43.7" cy="72.6" r="0.8" /><circle cx="42.4" cy="74.9" r="0.8" /><circle cx="43.7" cy="77.2" r="0.8" /><circle cx="46.3" cy="63.4" r="0.8" /><circle cx="45.0" cy="65.7" r="0.8" /><circle cx="46.3" cy="68.0" r="0.8" /><circle cx="45.0" cy="70.3" r="0.8" /><circle cx="46.3" cy="72.6" r="0.8" /><circle cx="45.0" cy="74.9" r="0.8" /><circle cx="46.3" cy="77.2" r="0.8" /><circle cx="48.9" cy="63.4" r="0.8" /><circle cx="47.6" cy="65.7" r="0.8" /><circle cx="48.9" cy="68.0" r="0.8" /><circle cx="47.6" cy="70.3" r="0.8" /><circle cx="48.9" cy="72.6" r="0.8" /><circle cx="47.6" cy="74.9" r="0.8" /><circle cx="48.9" cy="77.2" r="0.8" /><circle cx="51.5" cy="63.4" r="0.8" /><circle cx="50.2" cy="65.7" r="0.8" /><circle cx="51.5" cy="68.0" r="0.8" /><circle cx="50.2" cy="70.3" r="0.8" /><circle cx="51.5" cy="72.6" r="0.8" /><circle cx="50.2" cy="74.9" r="0.8" /><circle cx="51.5" cy="77.2" r="0.8" /><circle cx="52.8" cy="65.7" r="0.8" /><circle cx="54.1" cy="68.0" r="0.8" /><circle cx="52.8" cy="70.3" r="0.8" /><circle cx="54.1" cy="72.6" r="0.8" /><circle cx="52.8" cy="74.9" r="0.8" /></g>
+					<!-- i simboli incisi sopra i tasti, e i cinque tasti -->
+					<g opacity=".75"><g transform="translate(42.0 0) scale(-1 1)"><path d="M23.2 35.2 A2.4 2.4 0 1 1 20.4 33.7" fill="none" stroke="#F4EFE6" stroke-width=".7" /><path d="M19.2 32.9 l1.6 .7 -1.2 1.2 z" fill="#F4EFE6" /></g><path d="M42.4 34.0 v4 l3 -2 z" fill="#F4EFE6" /><rect x="45.9" y="34.0" width=".7" height="4" fill="#F4EFE6" /><rect x="47.1" y="34.0" width=".7" height="4" fill="#F4EFE6" /><path d="M66.0 34.0 v4 l2.4 -2 z M68.4 34.0 v4 l2.4 -2 z" fill="#F4EFE6" /><rect x="70.9" y="34.0" width=".7" height="4" fill="#F4EFE6" /><rect x="15.7" y="60.8" width="4.4" height=".7" fill="#F4EFE6" /><rect x="69.9" y="60.8" width="4.4" height=".7" fill="#F4EFE6" /><rect x="71.8" y="59.0" width=".7" height="4.4" fill="#F4EFE6" /></g>
+					<circle class="tastoVivo" data-comando="dacapo" cx="21.0" cy="45.1" r="6" fill="#E8C53F" role="button" tabindex="0" aria-label="Da capo" /><circle class="tastoVivo" data-comando="playpausa" cx="45.0" cy="45.1" r="6" fill="#3AA655" role="button" tabindex="0" aria-label="Play e pausa" /><circle class="tastoVivo" data-comando="prossimo" cx="69.0" cy="45.1" r="6" fill="#E8C53F" role="button" tabindex="0" aria-label="Avanti" /><circle class="tastoVivo" data-comando="volumegiu" cx="17.9" cy="70.3" r="6" fill="#2F6FD6" role="button" tabindex="0" aria-label="Volume meno" /><circle class="tastoVivo" data-comando="volumesu" cx="72.1" cy="70.3" r="6" fill="#2F6FD6" role="button" tabindex="0" aria-label="Volume più" />
 				</svg>
 
 			<div class="stato">
@@ -650,7 +667,7 @@
 	<!-- ========================= CASA, BLOCCATA ========================= -->
 	<main class="schermo" id="riposo">
 		<div class="coperchio">
-			<svg viewBox="0 0 100 140" role="img" aria-label="Il box è in riposo">
+			<svg data-modello="1.0" hidden viewBox="0 0 100 140" role="img" aria-label="Il box è in riposo">
 					<rect x="0" y="0" width="100" height="140" rx="5" fill="#15322C" />
 					<circle cx="26" cy="30" r="20" fill="#102520" />
 					<circle cx="72" cy="24" r="10" fill="#3A574F" />
@@ -660,6 +677,18 @@
 					<circle cx="76" cy="66" r="13" fill="#1C3B35" />
 					<rect x="5" y="84" width="90" height="56" rx="3" fill="#102520" />
 					<g transform="translate(50 112)">
+						<path d="M7 -11 A13 13 0 1 0 7 11 A10 10 0 1 1 7 -11 Z" fill="#9A8CC7" opacity=".85" />
+					</g>
+				</svg>
+			<svg data-modello="v0" hidden viewBox="0 0 100 96" role="img" aria-label="Il box è in riposo">
+					<polygon points="4,30 86,30 96,2 14,2" fill="#1C3B35" />
+					<polygon points="86,30 96,2 96,65 86,93" fill="#102520" />
+					<rect x="4" y="30" width="82" height="63" rx="1.5" fill="#15322C" />
+					<polygon points="22.0,16.6 77.5,16.6 82.3,3.3 26.8,3.3" fill="#102520" />
+					<ellipse cx="46.5" cy="25.9" rx="1.8" ry=".8" fill="#9A8CC7" />
+					<circle cx="45.0" cy="70.3" r="11" fill="#102520" />
+					<circle cx="21.0" cy="45.1" r="6" fill="#1C3B35" /><circle cx="45.0" cy="45.1" r="6" fill="#1C3B35" /><circle cx="69.0" cy="45.1" r="6" fill="#1C3B35" /><circle cx="17.9" cy="70.3" r="6" fill="#1C3B35" /><circle cx="72.1" cy="70.3" r="6" fill="#1C3B35" />
+					<g transform="translate(45.0 70.3) scale(.6)">
 						<path d="M7 -11 A13 13 0 1 0 7 11 A10 10 0 1 1 7 -11 Z" fill="#9A8CC7" opacity=".85" />
 					</g>
 				</svg>
@@ -750,7 +779,7 @@
 		const E = (id) => document.getElementById(id);
 
 		function testoSuona(s) {
-			if (!s.attivo) { return ['Non sta suonando niente', 'Appoggia una tessera nello scanso']; }
+			if (!s.attivo) { return ['Non sta suonando niente', 'Appoggia una tessera ' + doveTessera()]; }
 			// Una storia si racconta, una canzone si suona: il verbo cambia, e
 			// la nota musicale si vede da lontano mentre si cucina.
 			const musica = s.tipo === 'musica';
@@ -762,7 +791,23 @@
 			return [s.inPausa ? `In pausa: «${titolo}»` : `${verbo} «${titolo}»`, riga];
 		}
 
+		/* Il box dice che modello e': la 1.0 ha il fronte verticale con la
+		   tessera nello scanso, la v0 e' un cubo con la tessera sul coperchio.
+		   Finche' non risponde si mostra la 1.0, il modello di riferimento. */
+		let modello = null;
+		function mostraModello(m) {
+			if (m === modello) { return; }
+			modello = m;
+			for (const svg of document.querySelectorAll('svg[data-modello]')) {
+				svg.hidden = svg.dataset.modello !== m;
+			}
+		}
+		function doveTessera() {
+			return modello === 'v0' ? 'nel vassoio sopra il box' : 'nello scanso sul fronte';
+		}
+
 		function mostraStato(s) {
+			mostraModello(s.modello === 'v0' ? 'v0' : '1.0');
 			const [titolo, riga] = testoSuona(s.suona);
 			E('statoTitolo').textContent = titolo;
 			E('statoRiga').textContent = riga;
@@ -806,6 +851,7 @@
 		}
 
 		function nonRisponde() {
+			if (!modello) { mostraModello('1.0'); }
 			E('statoTitolo').textContent = 'Il box non risponde';
 			E('statoRiga').textContent = 'Controlla di essere sulla stessa rete';
 			E('pila').hidden = true;
@@ -965,7 +1011,7 @@
 				<h2 id="foglioTitolo">${m.titolo}</h2>
 				<div class="attesa">
 					<span class="onda" aria-hidden="true">${tipo === 'storia' ? '🧸' : '🎵'}</span>
-					<p id="attesaTesto">Appoggia la tessera nello scanso sul fronte</p>
+					<p id="attesaTesto">Appoggia la tessera ${doveTessera()}</p>
 				</div>
 				<button class="secondario" data-chiudi>Annulla</button>`;
 		}
@@ -1015,7 +1061,7 @@
 				apri(`
 					<h2 id="foglioTitolo">Fatto</h2>
 					<p>La tessera adesso ${tipo === 'storia' ? 'racconta' : 'suona'} <b>${cartella}</b>.
-					Appoggiala nello scanso per provarla.</p>
+					Appoggiala ${doveTessera()} per provarla.</p>
 					<button class="primario" data-chiudi>Chiudi</button>`);
 			} catch (e) {
 				if (esito) { esito.textContent = 'Non sono riuscito a salvare. Riprova.'; }
@@ -1051,13 +1097,12 @@
 			}
 		}
 
-		/* I tasti disegnati comandano il box. La lista e' chiusa a tre anche
-		   qui, come nel firmware: sono gli stessi che ha il bambino. */
-		const COMANDI = { tastoPlay: 'playpausa', tastoDaCapo: 'dacapo', tastoProssimo: 'prossimo' };
-
-		async function premi(id) {
+		/* I tasti disegnati comandano il box: sono gli stessi che ha il
+		   bambino (tre nella 1.0, cinque nella v0), e il comando sta nel
+		   data-comando di ciascuno. La lista chiusa la tiene il firmware. */
+		async function premi(comando) {
 			try {
-				const r = await fetch('/comando?c=' + COMANDI[id], { method: 'POST' });
+				const r = await fetch('/comando?c=' + comando, { method: 'POST' });
 				if (r.status === 409) {
 					E('statoRiga').textContent = 'Il box è in riposo: cambia la nanna per sbloccarlo';
 					return;
@@ -1066,12 +1111,10 @@
 			setTimeout(aggiorna, 250);   // il box ci mette un attimo a cambiare stato
 		}
 
-		for (const id of Object.keys(COMANDI)) {
-			const el = E(id);
-			if (!el) { continue; }
-			el.addEventListener('click', () => premi(id));
+		for (const el of document.querySelectorAll('[data-comando]')) {
+			el.addEventListener('click', () => premi(el.dataset.comando));
 			el.addEventListener('keydown', (ev) => {
-				if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); premi(id); }
+				if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); premi(el.dataset.comando); }
 			});
 		}
 
