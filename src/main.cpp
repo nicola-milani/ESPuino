@@ -221,6 +221,7 @@ void setup() {
 #ifdef CONTROLS_LOCKED_BY_DEFAULT
 	System_SetLockControls(true);
 #endif
+	Box_SuonoAccensione(); // [BOX] ultimo: SD, audio e controllo genitori sono pronti
 }
 
 void loop() {
