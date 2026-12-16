@@ -3112,7 +3112,11 @@ static void handleGetStatoBox(AsyncWebServerRequest *request) {
 #endif
 
 	JsonObject suona = root["suona"].to<JsonObject>();
-	const bool c_e_qualcosa = gPlayProperties.playlist && gPlayProperties.playlist->size() > 0;
+	// A scaletta finita ESPuino torna a NO_PLAYLIST e mette «Nessuna scaletta
+	// attiva.» come titolo, ma l'elenco dei brani resta in memoria: senza il
+	// controllo sul modo la pagina diceva «Sta suonando "Nessuna scaletta".»
+	const bool c_e_qualcosa = gPlayProperties.playMode != NO_PLAYLIST
+		&& gPlayProperties.playlist && gPlayProperties.playlist->size() > 0;
 	suona["attivo"] = c_e_qualcosa;
 	suona["inPausa"] = gPlayProperties.pausePlay;
 	suona["titolo"] = gPlayProperties.title;
