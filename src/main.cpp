@@ -115,6 +115,7 @@ void recoverLastRfidPlayedFromNvs(bool force) {
 
 void setup() {
 	Log_Init();
+	Box_RegistroSenzaAttesa(); // [BOX] USB collegata ma non letta: non bloccarsi
 	Queues_Init();
 
 	// Make sure all wakeups can be enabled *before* initializing RFID, which can enter sleep immediately

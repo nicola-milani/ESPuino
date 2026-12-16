@@ -16,6 +16,12 @@
 // deep sleep: un WS2812 assorbe ~1 mA anche spento).
 void Box_AlimentaLed(bool acceso);
 
+// [BOX] Il registro esce dalla USB nativa (HWCDC). Se la USB e' collegata a
+// un computer ma nessuno legge la porta, ogni scrittura aspettava fino a
+// 100 ms e il box finiva per bloccarsi del tutto (16 dicembre 2026, al
+// banco). Con attesa zero i messaggi che non trovano posto si perdono.
+void Box_RegistroSenzaAttesa(void);
+
 // Carica regole e stato dalla memoria non volatile. Da chiamare in setup().
 void ControlloGenitoriBox_Init(void);
 
