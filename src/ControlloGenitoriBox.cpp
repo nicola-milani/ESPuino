@@ -205,6 +205,12 @@ void Box_AlimentaLed(bool acceso) {
 #endif
 }
 
+void Box_RegistroSenzaAttesa(void) {
+#if ARDUINO_USB_CDC_ON_BOOT && ARDUINO_USB_MODE
+	Serial.setTxTimeoutMs(0);
+#endif
+}
+
 void ControlloGenitoriBox_Init(void) {
 	Box_AlimentaLed(true);
 	gVolumeMassimoGenitori = AudioPlayer_GetMaxVolumeSpeaker();
