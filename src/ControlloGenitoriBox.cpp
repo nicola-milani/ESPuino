@@ -211,6 +211,16 @@ void Box_RegistroSenzaAttesa(void) {
 #endif
 }
 
+void Box_SuonoAccensione(void) {
+	static const char *suono = "/sistema/accensione.mp3";
+	// Senza il file si tace: non e' un errore, e' un box senza suono di avvio.
+	if (!gFSystem.exists(suono)) {
+		return;
+	}
+	// Come una tessera di un brano solo: parte, finisce, il lettore torna fermo.
+	AudioPlayer_SetPlaylist(suono, 0, SINGLE_TRACK, 0);
+}
+
 void ControlloGenitoriBox_Init(void) {
 	Box_AlimentaLed(true);
 	gVolumeMassimoGenitori = AudioPlayer_GetMaxVolumeSpeaker();

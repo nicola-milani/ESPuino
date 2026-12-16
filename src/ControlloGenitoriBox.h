@@ -22,6 +22,10 @@ void Box_AlimentaLed(bool acceso);
 // banco). Con attesa zero i messaggi che non trovano posto si perdono.
 void Box_RegistroSenzaAttesa(void);
 
+// [BOX] Suono di accensione: /sistema/accensione.mp3, se c'e', a fine avvio.
+// ESPuino non ne ha uno, e PlayAnnouncement suona solo interrompendo un brano.
+void Box_SuonoAccensione(void);
+
 // Carica regole e stato dalla memoria non volatile. Da chiamare in setup().
 void ControlloGenitoriBox_Init(void);
 
