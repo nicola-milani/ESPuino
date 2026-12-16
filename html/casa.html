@@ -461,8 +461,16 @@
 			display: flex;
 			flex-direction: column;
 			gap: 0.5rem;
-			max-height: 15rem;
+			/* meta' schermo: sul telefono 15rem erano tre righe */
+			max-height: 55vh;
 			overflow-y: auto;
+		}
+
+		/* Le righe non si schiacciano per stare nell'altezza: scorrono. Senza
+		   questo un nome lungo usciva dalla sua riga e finiva sotto la dopo
+		   (16 dicembre, «20120509 - Piccolo Coro dell'Antoniano - ...»). */
+		.elenco > * {
+			flex-shrink: 0;
 		}
 
 		.voce {
@@ -481,8 +489,17 @@
 			cursor: pointer;
 		}
 
+		.voce > span {
+			flex: 1;
+			min-width: 0;
+			overflow-wrap: anywhere;
+		}
+
 		.voce small {
 			color: var(--latte-spento);
+			flex-shrink: 0;
+			max-width: 45%;
+			text-align: right;
 		}
 
 		/* ---------- primo avvio ---------- */
@@ -930,8 +947,10 @@
 			}
 			apri(`
 				<h2 id="foglioTitolo">Carica in «${esc(nome)}»</h2>
-				<p>Scegli i file audio dal telefono o dal computer.${tipo === 'storia' ? ' I capitoli suonano in ordine di nome.' : ''}</p>
-				<input id="fileAudio" class="campo" type="file" multiple accept="audio/*,.mp3,.m4a,.aac">
+				<p>Scegli i file MP3 dal telefono o dal computer.${tipo === 'storia' ? ' I capitoli suonano in ordine di nome.' : ''}</p>
+				<p class="nota">Solo MP3. Altri formati, come i vocali M4A di WhatsApp o del registratore,
+				il box non sempre li sa suonare: convertili prima in MP3.</p>
+				<input id="fileAudio" class="campo" type="file" multiple accept=".mp3,audio/mpeg">
 				<div class="barra-avanzamento" hidden id="barraCarica"><i id="avanzamento" style="width:0%"></i></div>
 				<p class="esito" id="esitoCarica"></p>
 				<button class="primario" id="viaCarica">Carica</button>
@@ -947,9 +966,17 @@
 		}
 
 		async function carica(tipo, cartella) {
-			const scelti = E('fileAudio') ? [...E('fileAudio').files] : [];
+			const tutti = E('fileAudio') ? [...E('fileAudio').files] : [];
 			const esito = E('esitoCarica');
-			if (!scelti.length) { esito.textContent = 'Non hai scelto nessun file.'; return; }
+			if (!tutti.length) { esito.textContent = 'Non hai scelto nessun file.'; return; }
+			// Il filtro del campo non basta: il telefono lascia scegliere lo stesso.
+			const { buoni, scartati } = fileCaricabili(tutti.map(f => f.name));
+			if (scartati.length) {
+				esito.textContent = `Questi non sono MP3 e il box potrebbe non suonarli: ${scartati.join(', ')}. ` +
+					'Convertili in MP3 e riprova.';
+				return;
+			}
+			const scelti = tutti.filter(f => buoni.includes(f.name));
 			E('viaCarica').disabled = true;
 			try { await creaCartelle(tipo, cartella); }
 			catch (e) {
@@ -1113,6 +1140,24 @@
 		function cartelleDaCreare(tipo, raccolta) {
 			return [RADICI[tipo], RADICI[tipo] + '/' + pulisciNome(raccolta)];
 		}
+		// Aprendo «Nuova tessera» si aspetta una tessera diversa dall'ultima,
+		// per non associare quella che sta suonando. Ma se l'ultima non e'
+		// associata a niente, e' quasi sempre proprio quella da associare:
+		// chi l'ha appena provata e ha visto che non suona apre il foglio
+		// dopo, e riappoggiandola la pagina non vedeva niente di nuovo.
+		function tesseraDaProporre(stato) {
+			return (stato && stato.ultimaTessera && !stato.ultimaTesseraNota) ? String(stato.ultimaTessera) : '';
+		}
+		// Dalla pagina si caricano solo MP3. Il box sa suonare anche altro,
+		// ma non tutto quello che porta quei nomi: un vocale M4A in HE-AAC
+		// si apre e suona silenzio, senza nessun errore (16 dicembre 2026).
+		function fileCaricabili(nomi) {
+			const veri = (nomi || []).filter(n => !String(n).startsWith('.'));
+			return {
+				buoni: veri.filter(n => /\.mp3$/i.test(n)),
+				scartati: veri.filter(n => !/\.mp3$/i.test(n)),
+			};
+		}
 		/* logica della microSD: fine */
 
 		const MODI_STORIA = [3, 4, 16];
@@ -1225,7 +1270,14 @@
 			tesseraDiPartenza = null;
 			fetch('/stato', { cache: 'no-store' })
 				.then(r => r.json())
-				.then(s => { tesseraDiPartenza = s.ultimaTessera || ''; })
+				.then(async s => {
+					tesseraDiPartenza = s.ultimaTessera || '';
+					const subito = tesseraDaProporre(s);
+					if (subito && foglio.hasAttribute('data-aperto')) {
+						clearInterval(attesaTessera);
+						apri(await sceltaCartella(tipo, subito, false));
+					}
+				})
 				.catch(() => { tesseraDiPartenza = ''; });
 			clearInterval(attesaTessera);
 			attesaTessera = setInterval(() => cercaTessera(tipo), 700);
