@@ -39,6 +39,7 @@
 #include <atomic>
 #include <esp_task_wdt.h>
 #include <nvs.h>
+#include "boxversione.h" // [BOX] versione e ora di compilazione, da boxVersione.py
 
 typedef struct {
 	char nvsKey[cardIdStringSize];
@@ -3144,6 +3145,8 @@ static void handleGetStatoBox(AsyncWebServerRequest *request) {
 	// L'ultima tessera letta: e' cosi' che la pagina "casa" sa quale tessera
 	// il genitore ha appena appoggiato per associarla. Si dice anche se e'
 	// gia' assegnata, perche' riassegnarla per sbaglio cancella una storia.
+	root["versione"] = boxVersione;   // [BOX] per il piè di pagina della pagina casa
+	root["compilato"] = boxCompilato;
 	root["ultimaTessera"] = gCurrentRfidTagId;
 	root["ultimaTesseraNota"] = (strlen(gCurrentRfidTagId) > 0)
 		&& (gPrefsRfid.getString(gCurrentRfidTagId, "-1").compareTo("-1") != 0);
