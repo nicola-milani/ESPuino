@@ -29,7 +29,19 @@ void Battery_Init(void) {
 
 	Battery_InitInner();
 
-	if (gPrefsSettings.getBool("shutdownBatCrit", false) && Battery_IsCritical()) {
+	// [BOX] La v0 si e' spenta in silenzio all'accensione con la cella a 4,12 V:
+	// una sola lettura bassa basta a mandarla in deep sleep. Si registra la
+	// prima lettura (si legge da /log) e ci si spegne solo se altre tre
+	// letture, a 100 ms l'una dall'altra, confermano la cella scarica.
+	const float primaLettura = Battery_GetVoltage();
+	bool critica = gPrefsSettings.getBool("shutdownBatCrit", false) && Battery_IsCritical();
+	for (uint8_t i = 0; critica && i < 3; i++) {
+		delay(100);
+		critica = Battery_IsCritical();
+	}
+	Log_Printf(LOGLEVEL_NOTICE, "[BOX] Batteria all'accensione: prima lettura %.2f V, ora %.2f V", primaLettura, Battery_GetVoltage());
+
+	if (critica) {
 		Battery_LogStatus();
 
 		Log_Println(batteryCriticalMsg, LOGLEVEL_NOTICE);
