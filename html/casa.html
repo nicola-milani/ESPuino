@@ -42,6 +42,7 @@
 			--ambra-scura: #C9833A;
 			--viola: #9A8CC7;
 			--riga: #2A4A43;
+			--rosso: #E88B7D;
 
 			--sp: clamp(1rem, 4vw, 1.4rem);
 			--tocco: 3.5rem;
@@ -59,6 +60,7 @@
 				--ambra-scura: #8C500F;
 				--viola: #6B5BA8;
 				--riga: #D3D8CE;
+				--rosso: #B0412F;
 			}
 		}
 
@@ -354,6 +356,47 @@
 			.foglio {
 				transition: none;
 			}
+		}
+
+		/* Il contenuto del foglio: tutto in colonna, i tasti larghi quanto il
+		   foglio, uno sotto l'altro; i link («Indietro», «Chiudi») al centro. */
+		#foglioCorpo {
+			display: flex;
+			flex-direction: column;
+			gap: 0.75rem;
+		}
+
+		#foglioCorpo > h2,
+		#foglioCorpo > p {
+			margin: 0;
+		}
+
+		#foglioCorpo > .primario,
+		#foglioCorpo > .pericolo {
+			width: 100%;
+		}
+
+		#foglioCorpo > .secondario {
+			align-self: center;
+		}
+
+		/* Azioni che tolgono qualcosa (dimenticare una tessera): bordo rosso,
+		   mai piene, cosi' non si confondono col tasto principale. */
+		.pericolo {
+			min-height: var(--tocco);
+			border: 1px solid var(--rosso);
+			border-radius: 999px;
+			background: none;
+			color: var(--rosso);
+			font: inherit;
+			font-weight: 600;
+			cursor: pointer;
+			padding: 0.8rem 1.2rem;
+		}
+
+		.pericolo:focus-visible {
+			outline: 3px solid var(--latte);
+			outline-offset: 2px;
 		}
 
 		.foglio .maniglia {
@@ -1330,7 +1373,7 @@
 				<p>Tessera ${tipo}. ${come}</p>
 				<p class="nota">${t.fileOrUrl ? (eAudio(t.fileOrUrl) ? 'File: ' : 'Cartella: ') + esc(t.fileOrUrl) + '<br>' : ''}Codice: ${esc(id)}</p>
 				${cambia}
-				<button class="secondario" data-dimentica="${esc(id)}">Dimentica questa tessera</button>
+				<button class="pericolo" data-dimentica="${esc(id)}">Dimentica questa tessera</button>
 				<button class="secondario" data-apre="tessere">Indietro</button>`;
 		}
 
@@ -1341,7 +1384,7 @@
 				<p>Appoggiandola non suonerà più niente. La puoi associare di nuovo quando vuoi,
 				con «Nuova tessera».</p>
 				<p class="esito" id="esitoDimentica"></p>
-				<button class="primario" data-via="${esc(id)}">Sì, dimenticala</button>
+				<button class="pericolo" data-via="${esc(id)}">Sì, dimenticala</button>
 				<button class="secondario" data-apre="tessere">No, torna all'elenco</button>`;
 		}
 
