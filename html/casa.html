@@ -383,6 +383,15 @@
 			cursor: pointer;
 		}
 
+		.scelta[aria-pressed="true"] {
+			border-color: var(--ambra);
+			color: var(--ambra);
+		}
+
+		.filtri {
+			margin: 0.6rem 0;
+		}
+
 		.scelta small {
 			font-weight: 400;
 			color: var(--latte-spento);
@@ -1075,6 +1084,14 @@
 			if (tipoCarica) { ev.stopPropagation(); apri(pannelloDove(tipoCarica.dataset.caricaTipo)); return; }
 			const sonno = ev.target.closest('[data-nanna]');
 			if (sonno) { ev.stopPropagation(); nanna(sonno.dataset.nanna); return; }
+			const filtro = ev.target.closest('[data-filtro]');
+			if (filtro) {
+				ev.stopPropagation();
+				filtroAttivo = filtro.dataset.filtro;
+				document.querySelectorAll('[data-filtro]').forEach(b => b.setAttribute('aria-pressed', String(b === filtro)));
+				disegnaTessere();
+				return;
+			}
 			const tessera = ev.target.closest('[data-tessera]');
 			if (tessera) { ev.stopPropagation(); apri(schedaTessera(tessera.dataset.tessera)); return; }
 			const cambia = ev.target.closest('[data-cambia]');
@@ -1192,6 +1209,25 @@
 				scartati: veri.filter(n => !/\.mp3$/i.test(n)),
 			};
 		}
+		// «Le tessere» con tante tessere: la ricerca guarda il nome, senza
+		// maiuscole ne' accenti; piu' parole devono esserci tutte.
+		function semplifica(testo) {
+			return String(testo).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+		}
+		function filtraTessere(voci, testo, tipo) {
+			const parole = semplifica(testo).split(/\s+/).filter(Boolean);
+			return (voci || []).filter(v => (tipo === 'tutte' || !tipo || v.tipo === tipo)
+				&& parole.every(p => semplifica(v.nome).includes(p)));
+		}
+		// Con l'elenco aperto, una tessera appoggiata sul box apre la sua
+		// scheda. partenza e' l'ultima tessera letta quando l'elenco si e'
+		// aperto (null = non ancora saputo): quella non conta, altrimenti si
+		// aprirebbe da sola la tessera che sta suonando.
+		function tesseraAppoggiata(partenza, stato) {
+			if (partenza === null) { return ''; }
+			const ultima = (stato && stato.ultimaTessera) || '';
+			return ultima && ultima !== partenza ? String(ultima) : '';
+		}
 		/* logica della microSD: fine */
 
 		const MODI_STORIA = [3, 4, 16];
@@ -1228,12 +1264,55 @@
 				return;
 			}
 			tessere.sort((a, b) => nomeTessera(a).localeCompare(nomeTessera(b), 'it'));
-			dove.innerHTML = tessere.map(t => {
-				const tipo = tipoTessera(t);
-				const segno = tipo === 'storia' ? '🧸' : tipo === 'musica' ? '🎵' : '⚙️';
-				const nota = String(t.id) === ultima ? ' · l\'ultima appoggiata' : '';
-				return `<button class="voce" data-tessera="${esc(t.id)}"><span>${segno} ${esc(nomeTessera(t))}</span><small>${tipo}${nota}</small></button>`;
-			}).join('');
+			vociTessere = tessere.map(t => ({ id: String(t.id), nome: nomeTessera(t), tipo: tipoTessera(t) }));
+			ultimaAllApertura = ultima;
+			disegnaTessere();
+			aspettaTessera(ultima);
+		}
+
+		let vociTessere = [], ultimaAllApertura = '', filtroAttivo = 'tutte', cercaAttiva = '';
+		function disegnaTessere() {
+			const dove = E('elencoTessere');
+			if (!dove) { return; }
+			const viste = filtraTessere(vociTessere, cercaAttiva, filtroAttivo);
+			dove.innerHTML = viste.length ? viste.map(v => {
+				const segno = v.tipo === 'storia' ? '🧸' : v.tipo === 'musica' ? '🎵' : '⚙️';
+				const nota = v.id === ultimaAllApertura ? ' · l\'ultima appoggiata' : '';
+				return `<button class="voce" data-tessera="${esc(v.id)}"><span>${segno} ${esc(v.nome)}</span><small>${v.tipo}${nota}</small></button>`;
+			}).join('') : '<p>Nessuna tessera con questo nome.</p>';
+			const conta = E('contaTessere');
+			if (conta) {
+				conta.textContent = viste.length === vociTessere.length
+					? `${vociTessere.length} tessere`
+					: `${viste.length} di ${vociTessere.length} tessere`;
+			}
+		}
+
+		// Finche' e' aperto l'elenco (o la scheda di una tessera), si guarda
+		// /stato: una tessera appoggiata apre la sua scheda; una mai vista
+		// propone di associarla.
+		let attesaElenco = null;
+		function aspettaTessera(partenza) {
+			clearInterval(attesaElenco);
+			attesaElenco = setInterval(async () => {
+				const qui = foglio.hasAttribute('data-aperto') && (E('elencoTessere') || E('schedaTessera'));
+				if (!qui) { clearInterval(attesaElenco); return; }
+				let s;
+				try { s = await (await fetch('/stato', { cache: 'no-store' })).json(); } catch (e) { return; }
+				const id = tesseraAppoggiata(partenza, s);
+				if (!id) { return; }
+				partenza = id;
+				if (tessereNote.has(id)) {
+					apri(schedaTessera(id));
+				} else {
+					apri(`
+						<h2 id="foglioTitolo">Tessera nuova</h2>
+						<div id="schedaTessera" hidden></div>
+						<p>Questa tessera non fa ancora niente.</p>
+						<button class="primario" data-apre="nuova">Assegnale una storia o musica</button>
+						<button class="secondario" data-apre="tessere">Torna all'elenco</button>`);
+				}
+			}, 1000);
 		}
 
 		function schedaTessera(id) {
@@ -1247,6 +1326,7 @@
 				: `<button class="primario" data-cambia="${esc(id)}" data-tipo="${tipo}">Cambia ${tipo === 'storia' ? 'storia' : 'musica'}</button>`;
 			return `
 				<h2 id="foglioTitolo">${esc(nomeTessera(t))}</h2>
+				<div id="schedaTessera" hidden></div>
 				<p>Tessera ${tipo}. ${come}</p>
 				<p class="nota">${t.fileOrUrl ? (eAudio(t.fileOrUrl) ? 'File: ' : 'Cartella: ') + esc(t.fileOrUrl) + '<br>' : ''}Codice: ${esc(id)}</p>
 				${cambia}
@@ -1482,7 +1562,16 @@
 			musica: () => avviaAssociazione('musica'),
 			tessere: () => (setTimeout(mostraTessere, 0), `
 				<h2 id="foglioTitolo">Le tessere</h2>
+				<p class="nota">Appoggia una tessera sul box per vedere cosa fa, oppure cercala qui.</p>
+				<input id="cercaTessera" class="campo" type="search" placeholder="Cerca per nome"
+					autocomplete="off" inputmode="search" value="${esc(cercaAttiva)}">
+				<div class="scelte filtri">
+					<button class="scelta" data-filtro="tutte" aria-pressed="${filtroAttivo === 'tutte'}">Tutte</button>
+					<button class="scelta" data-filtro="storia" aria-pressed="${filtroAttivo === 'storia'}">🧸 Storie</button>
+					<button class="scelta" data-filtro="musica" aria-pressed="${filtroAttivo === 'musica'}">🎵 Musica</button>
+				</div>
 				<div class="elenco" id="elencoTessere"><p>Leggo le tessere…</p></div>
+				<p class="nota" id="contaTessere"></p>
 				<p class="nota">Tocca una tessera per cambiarle la storia o dimenticarla.</p>
 				<button class="secondario" data-chiudi>Chiudi</button>`),
 			nanna: () => `
@@ -1525,6 +1614,10 @@
 				</div>
 				<button class="primario" data-chiudi>Chiudi</button>`,
 		};
+
+		document.addEventListener('input', (e) => {
+			if (e.target.id === 'cercaTessera') { cercaAttiva = e.target.value; disegnaTessere(); }
+		});
 
 		document.addEventListener('click', (e) => {
 			const apreBtn = e.target.closest('[data-apre]');
