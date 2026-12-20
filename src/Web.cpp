@@ -106,6 +106,7 @@ static void handlePostMediaHubServers(AsyncWebServerRequest *request, JsonVarian
 static void handleDeleteMediaHubServers(AsyncWebServerRequest *request);
 static void handleGetGenitori(AsyncWebServerRequest *request);                      // [BOX] task 6
 static void handleGetStatoBox(AsyncWebServerRequest *request);                      // [BOX] task 9b
+static void handlePostFtpBox(AsyncWebServerRequest *request);                       // [BOX] FTP dal pulsante
 static void handlePostComando(AsyncWebServerRequest *request);                      // [BOX] task 9b
 static void handlePostFuso(AsyncWebServerRequest *request);                         // [BOX] task 9b
 static void handleGetEsporta(AsyncWebServerRequest *request);                       // [BOX] task 7
@@ -650,6 +651,7 @@ void webserverStart(void) {
 		// un websocket per riempire una schermata sarebbero tre occasioni di
 		// vederla a meta'.
 		wServer.on("/stato", HTTP_GET, handleGetStatoBox);
+		wServer.on("/ftp", HTTP_POST, handlePostFtpBox); // [BOX] apre la microSD in rete
 		// [BOX] task 9b: i tre tasti disegnati sulla pagina "casa" comandano il
 		// box davvero. ESPuino ha gia' una strada (websocket "controls"), ma
 		// quella accetta qualunque comando: qui la lista e' chiusa a tre, e si
@@ -3100,6 +3102,31 @@ static void handlePostComando(AsyncWebServerRequest *request) {
 	System_UpdateActivityTimer();
 }
 
+#ifdef FTP_ENABLE
+extern bool ftpEnableLastStatus; // Ftp.cpp: vero da quando il server e' stato chiesto
+#endif
+
+// [BOX] Apre la microSD in rete (FTP), dal pulsante della pagina casa.
+// ESPuino lo accende solo con due tasti insieme nei primi 30 s; nel box le
+// combinazioni di tasti non ci sono, quindi lo apre un adulto dal telefono.
+// Resta aperto fino allo spegnimento. La password non si manda mai.
+static void handlePostFtpBox(AsyncWebServerRequest *request) {
+	JsonDocument doc;
+	JsonObject root = doc.to<JsonObject>();
+#ifdef FTP_ENABLE
+	if (!ftpEnableLastStatus) {
+		Ftp_EnableServer();
+	}
+	root["attivo"] = ftpEnableLastStatus;
+	root["utente"] = gPrefsSettings.getString("ftpuser", "esp32");
+#else
+	root["attivo"] = false;
+#endif
+	String out;
+	serializeJson(doc, out);
+	request->send(200, "application/json", out);
+}
+
 // [BOX] task 9b — lo stato che la pagina "casa" mostra, in un colpo solo
 static void handleGetStatoBox(AsyncWebServerRequest *request) {
 	JsonDocument doc;
@@ -3146,6 +3173,11 @@ static void handleGetStatoBox(AsyncWebServerRequest *request) {
 	// il genitore ha appena appoggiato per associarla. Si dice anche se e'
 	// gia' assegnata, perche' riassegnarla per sbaglio cancella una storia.
 	root["versione"] = boxVersione;   // [BOX] per il piè di pagina della pagina casa
+#ifdef FTP_ENABLE
+	root["ftp"] = ftpEnableLastStatus; // [BOX] microSD aperta in rete
+#else
+	root["ftp"] = false;
+#endif
 	root["compilato"] = boxCompilato;
 	root["ultimaTessera"] = gCurrentRfidTagId;
 	root["ultimaTesseraNota"] = (strlen(gCurrentRfidTagId) > 0)

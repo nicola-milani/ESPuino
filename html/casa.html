@@ -986,6 +986,24 @@
 				<button class="secondario" data-apre="carica">Indietro</button>`;
 		}
 
+		// Apre la microSD in rete: il box accende il server FTP e resta
+		// aperto fino allo spegnimento. L'indirizzo e' quello della pagina.
+		async function apriFtp() {
+			const esito = E('esitoFtp');
+			if (!esito) { return; }
+			let r;
+			try { r = await (await fetch('/ftp', { method: 'POST' })).json(); }
+			catch (e) { esito.textContent = 'Il box non risponde. Riprova fra poco.'; return; }
+			if (!r.attivo) {
+				esito.textContent = 'Non riesco ad aprirla: il box deve essere collegato al WiFi di casa.';
+				return;
+			}
+			esito.textContent = 'La microSD è aperta in rete.';
+			E('indirizzoFtp').textContent = 'ftp://' + location.hostname;
+			E('utenteFtp').textContent = r.utente || 'esp32';
+			E('istruzioniFtp').hidden = false;
+		}
+
 		async function mostraDoveCaricare(tipo) {
 			const dove = E('doveCaricare');
 			if (!dove) { return; }
@@ -1127,6 +1145,7 @@
 			if (tipoCarica) { ev.stopPropagation(); apri(pannelloDove(tipoCarica.dataset.caricaTipo)); return; }
 			const sonno = ev.target.closest('[data-nanna]');
 			if (sonno) { ev.stopPropagation(); nanna(sonno.dataset.nanna); return; }
+			if (ev.target.closest('[data-ftp]')) { ev.stopPropagation(); apri(pannelli.ftp()); return; }
 			const filtro = ev.target.closest('[data-filtro]');
 			if (filtro) {
 				ev.stopPropagation();
@@ -1648,7 +1667,20 @@
 				</div>
 				<p class="nota">Si può anche riempire la microSD al computer: le storie in
 				<b>storie</b>, la musica in <b>musica</b>, una cartella per ciascuna.</p>
+				<button class="voce" data-ftp><span>🗂️ Apri la microSD in rete</span><small>per spostare e rinominare dal computer</small></button>
 				<button class="secondario" data-chiudi>Chiudi</button>`,
+			ftp: () => (setTimeout(apriFtp, 0), `
+				<h2 id="foglioTitolo">La microSD in rete</h2>
+				<p id="esitoFtp">Apro la microSD…</p>
+				<div id="istruzioniFtp" hidden>
+					<p class="nota">Indirizzo <b id="indirizzoFtp"></b><br>
+					Utente <b id="utenteFtp"></b>, password quella delle impostazioni avanzate
+					(se non l'hai cambiata: <b>esp32</b>).</p>
+					<p class="nota">Sul Mac il Finder la apre solo in lettura: per spostare e
+					rinominare usa Cyberduck o FileZilla, con <b>una connessione alla volta</b>.
+					Resta aperta finché il box non si spegne.</p>
+				</div>
+				<button class="secondario" data-apre="carica">Indietro</button>`),
 			fatto: () => `
 				<h2 id="foglioTitolo">Fatto</h2>
 				<div class="attesa">
