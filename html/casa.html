@@ -937,14 +937,18 @@
 		async function mostraDoveCaricare(tipo) {
 			const dove = E('doveCaricare');
 			if (!dove) { return; }
-			let cartelle = [];
-			try {
-				cartelle = (await leggiCartella(RADICI[tipo])).filter(v => v.dir && !String(v.name).startsWith('.'))
-					.map(v => v.name).sort((x, y) => ORDINE.compare(x, y));
-			} catch (e) { /* si continua: si puo' sempre creare una cartella nuova */ }
+			// /storie e /musica ci sono sempre: se mancano si creano adesso,
+			// cosi' la scheda ha la stessa forma per tutti e due.
+			for (const r of Object.values(RADICI)) {
+				try { await fetch('/explorer?path=' + encodeURIComponent(r), { method: 'PUT' }); } catch (e) { /* riprova la prossima volta */ }
+			}
+			let elencoTipo = [], elencoRadice = [];
+			try { elencoTipo = await leggiCartella(RADICI[tipo]); } catch (e) { /* vuota */ }
+			try { elencoRadice = await leggiCartella('/'); } catch (e) { /* vuota */ }
+			const cartelle = doveCaricare(tipo, elencoTipo, elencoRadice);
 			const storia = tipo === 'storia';
 			dove.innerHTML = `
-				${cartelle.map(c => `<button class="voce" data-tipo="${tipo}" data-dove="${esc(c)}"><span>📁 ${esc(c)}</span><small>aggiungi file a questa</small></button>`).join('')}
+				${cartelle.map(c => `<button class="voce" data-tipo="${tipo}" data-dove="${esc(c.percorso)}"><span>📁 ${esc(c.nome)}</span><small>${c.altra ? 'cartella della microSD · ' : ''}aggiungi file</small></button>`).join('')}
 				<div class="voce">
 					<input id="nuovaCartella" class="campo" type="text"
 						placeholder="${storia ? 'Nome di una storia nuova' : 'Nome di una raccolta nuova'}"
@@ -954,14 +958,17 @@
 		}
 
 		function scegliFile(tipo, cartella) {
-			const nome = pulisciNome(cartella || (E('nuovaCartella') ? E('nuovaCartella').value : ''));
+			// Una cartella che c'e' gia' arriva col percorso intero («/...»):
+			// si tiene cosi', e si mostra solo il suo nome.
+			const esistente = String(cartella || '').startsWith('/');
+			const nome = esistente ? cartella : pulisciNome(cartella || (E('nuovaCartella') ? E('nuovaCartella').value : ''));
 			if (!nome) {
 				const campo = E('nuovaCartella');
 				if (campo) { campo.focus(); campo.placeholder = 'Scrivi prima un nome'; }
 				return;
 			}
 			apri(`
-				<h2 id="foglioTitolo">Carica in «${esc(nome)}»</h2>
+				<h2 id="foglioTitolo">Carica in «${esc(esistente ? nomeLeggibile(nome) : nome)}»</h2>
 				<p>Scegli i file MP3 dal telefono o dal computer.${tipo === 'storia' ? ' I capitoli suonano in ordine di nome.' : ''}</p>
 				<p class="nota">Solo MP3. Altri formati, come i vocali M4A di WhatsApp o del registratore,
 				il box non sempre li sa suonare: convertili prima in MP3.</p>
@@ -1009,7 +1016,7 @@
 				if (i >= scelti.length) {
 					apri(`
 						<h2 id="foglioTitolo">Caricate</h2>
-						<p>${scelti.length} file in «${esc(cartella)}». Adesso serve una tessera che ${tipo === 'storia' ? 'la racconti' : 'la suoni'}.</p>
+						<p>${scelti.length} file in «${esc(nomeLeggibile(cartella))}». Adesso serve una tessera che ${tipo === 'storia' ? 'la racconti' : 'la suoni'}.</p>
 						<button class="primario" data-apre="${tipo}">Associa una tessera</button>
 						<button class="secondario" data-chiudi>Più tardi</button>`);
 					return;
@@ -1147,12 +1154,24 @@
 				? `Suona le ${n} canzoni di «${nome}», ogni volta dall'inizio.`
 				: `Suona «${nome}», ogni volta dall'inizio.`;
 		}
+		// Dove si puo' caricare: le cartelle del tipo (/storie o /musica) e
+		// quelle vecchie messe nella radice della SD (come /prova), che
+		// restano dove sono. Ognuna col percorso intero, che comincia per «/».
+		function doveCaricare(tipo, elencoTipo, elencoRadice) {
+			return vociRadice(tipo, elencoTipo, elencoRadice).filter(v => v.cartella)
+				.map(v => ({ nome: v.nome, percorso: v.percorso, altra: v.altra }));
+		}
+		// raccolta: il percorso intero di una cartella che c'e' gia' («/...»),
+		// oppure il nome di una nuova, che va dentro /storie o /musica.
 		function percorsoCaricamento(tipo, raccolta, file) {
-			return RADICI[tipo] + '/' + pulisciNome(raccolta) + '/' + file;
+			return String(raccolta).startsWith('/')
+				? raccolta + '/' + file
+				: RADICI[tipo] + '/' + pulisciNome(raccolta) + '/' + file;
 		}
 		// Il firmware non crea le cartelle mancanti quando riceve un file:
-		// vanno create prima, dall'alto in basso.
+		// vanno create prima, dall'alto in basso. Una che c'e' gia' no.
 		function cartelleDaCreare(tipo, raccolta) {
+			if (String(raccolta).startsWith('/')) { return []; }
 			return [RADICI[tipo], RADICI[tipo] + '/' + pulisciNome(raccolta)];
 		}
 		// Aprendo «Nuova tessera» si aspetta una tessera diversa dall'ultima,
