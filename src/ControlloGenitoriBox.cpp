@@ -6,6 +6,7 @@
 
 #include "AudioPlayer.h"
 #include "Log.h"
+#include "OrologioBox.h"
 #include "SdCard.h"
 #include "System.h"
 
@@ -49,8 +50,8 @@ int gVolumeApplicato = -1;          // ultimo limite scritto nel player
 // ESPuino tiene l'ora nell'RTC interno dell'ESP32 e la sincronizza via NTP.
 // Senza sincronizzazione l'anno resta il 1970: in quel caso l'ora non e'
 // affidabile e il modulo applica la regola piu' restrittiva.
-// Quando ci sara' il DS3231 (hardware/pinout.md: SDA 43, SCL 44) bastera'
-// riempire qui la struct leggendo da lui.
+// Nella v0 il DS3231 (SDA 41, SCL 42) rimette l'ora di sistema a ogni
+// accensione, anche senza WiFi: vedi OrologioBox.cpp.
 box::Orario adesso() {
 	box::Orario o;
 	struct tm t;
@@ -259,6 +260,7 @@ bool ControlloGenitoriBox_PuoPartire(const char *uid) {
 
 // Chiamata dal loop: guarda quanto manca alla fine e cala il volume.
 void ControlloGenitoriBox_Cyclic(void) {
+	Orologio_Cyclic(); // [BOX] ora dal DS3231, e DS3231 riallineato dal WiFi
 	if (!gDissolvenzaAttiva) {
 		return;
 	}
