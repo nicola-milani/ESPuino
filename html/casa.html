@@ -383,6 +383,19 @@
 			cursor: pointer;
 		}
 
+		.scelta small {
+			font-weight: 400;
+			color: var(--latte-spento);
+		}
+
+		.versione {
+			margin-top: 0.6rem;
+			text-align: center;
+			font-size: 0.78rem;
+			color: var(--latte-spento);
+			opacity: 0.8;
+		}
+
 		.scelta:focus-visible {
 			outline: 3px solid var(--ambra);
 			outline-offset: 2px;
@@ -660,13 +673,9 @@
 		</div>
 
 		<div class="azioni">
-			<button class="azione" data-apre="storia">
-				<span class="pallino" aria-hidden="true">🧸</span>
-				<span><b>Nuova tessera storia</b><small>Appoggiala e scegli la storia</small></span>
-			</button>
-			<button class="azione" data-apre="musica">
-				<span class="pallino" aria-hidden="true">🎵</span>
-				<span><b>Nuova tessera musica</b><small>Appoggiala e scegli una canzone o una raccolta</small></span>
+			<button class="azione" data-apre="nuova">
+				<span class="pallino" aria-hidden="true">+</span>
+				<span><b>Nuova tessera</b><small>Una storia, una canzone o una raccolta</small></span>
 			</button>
 			<button class="azione" data-apre="tessere">
 				<span class="pallino" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"
@@ -691,6 +700,7 @@
 			<a href="#" data-vai="orologio">Data e ora</a>
 			<a href="/avanzate">Impostazioni avanzate</a>
 		</div>
+		<footer class="versione" id="versioneBox"></footer>
 	</main>
 
 	<!-- ========================= CASA, BLOCCATA ========================= -->
@@ -861,6 +871,11 @@
 			E('misuraStato').textContent = s.batteriaBassa ? 'batteria quasi scarica' : '';
 			E('misuraRete').textContent = s.rete && s.rete.ssid ? s.rete.ssid : 'rete del box';
 			if (s.ora && s.ora.testo) { E('oraBox').textContent = s.ora.testo; }
+			// Quale firmware gira sul box: versione e ora di compilazione.
+			if (s.versione) {
+				E('versioneBox').textContent = 'Versione ' + s.versione
+					+ (s.compilato ? ' · compilata il ' + s.compilato : '');
+			}
 			if (s.ora && s.ora.affidabile === false) { E('oraBox').textContent = 'non impostata'; }
 
 			// Fra "casa" e "riposo" si passa da soli, ma con tre riguardi, tutti
@@ -1190,7 +1205,7 @@
 			const tessere = (Array.isArray(elenco) ? elenco : []).filter(t => t && t.id && (t.fileOrUrl || t.modId));
 			tessereNote = new Map(tessere.map(t => [String(t.id), t]));
 			if (!tessere.length) {
-				dove.innerHTML = '<p>Nessuna tessera ancora. Usa «Nuova tessera storia» o «Nuova tessera musica».</p>';
+				dove.innerHTML = '<p>Nessuna tessera ancora. Usa «Nuova tessera».</p>';
 				return;
 			}
 			tessere.sort((a, b) => nomeTessera(a).localeCompare(nomeTessera(b), 'it'));
@@ -1225,7 +1240,7 @@
 			return `
 				<h2 id="foglioTitolo">Dimentico «${esc(t ? nomeTessera(t) : id)}»?</h2>
 				<p>Appoggiandola non suonerà più niente. La puoi associare di nuovo quando vuoi,
-				con «Nuova tessera storia» o «Nuova tessera musica».</p>
+				con «Nuova tessera».</p>
 				<p class="esito" id="esitoDimentica"></p>
 				<button class="primario" data-via="${esc(id)}">Sì, dimenticala</button>
 				<button class="secondario" data-apre="tessere">No, torna all'elenco</button>`;
@@ -1436,6 +1451,14 @@
 		const canzoni = ['Ninna nanna della sera', 'Il ballo del gatto', 'Filastrocca dei colori'];
 
 		const pannelli = {
+			nuova: () => `
+				<h2 id="foglioTitolo">Nuova tessera</h2>
+				<p>Cosa farà la tessera?</p>
+				<div class="scelte">
+					<button class="scelta" data-apre="storia">🧸 Una storia<br><small>riprende da dove era rimasta</small></button>
+					<button class="scelta" data-apre="musica">🎵 Musica<br><small>una canzone o una raccolta</small></button>
+				</div>
+				<button class="secondario" data-chiudi>Chiudi</button>`,
 			storia: () => avviaAssociazione('storia'),
 			musica: () => avviaAssociazione('musica'),
 			tessere: () => (setTimeout(mostraTessere, 0), `
