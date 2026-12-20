@@ -102,7 +102,11 @@ void allineaDopoNtp() {
 	leggi(REG_STATO, &stato, 1);
 	stato &= static_cast<uint8_t>(~0x80); // l'ora adesso vale: si spegne OSF
 	if (scrivi(REG_ORA, reg, 7) && scrivi(REG_STATO, &stato, 1)) {
-		Log_Printf(LOGLEVEL_NOTICE, "[BOX] Orologio: DS3231 regolato dal WiFi (sbagliava di %lld s)", affidabile ? ntp - rtc : 0LL);
+		if (affidabile) {
+			Log_Printf(LOGLEVEL_NOTICE, "[BOX] Orologio: DS3231 regolato dal WiFi (sbagliava di %lld s)", ntp - rtc);
+		} else {
+			Log_Println("[BOX] Orologio: DS3231 regolato dal WiFi (non aveva un'ora valida)", LOGLEVEL_NOTICE);
+		}
 	} else {
 		Log_Println("[BOX] Orologio: DS3231 non risponde, non regolato", LOGLEVEL_ERROR);
 	}
