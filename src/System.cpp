@@ -298,7 +298,7 @@ void System_PreparePowerDown(void) {
 	Ftp_Exit();
 	Mqtt_Exit();
 	Led_Exit();
-	Box_AlimentaLed(false); // [BOX] taglia l'alimentazione del LED: deep sleep sotto 1 mA
+	Box_PrimaDelSonno(); // [BOX] LED spento (deep sleep sotto 1 mA) e pull-up RTC sul tasto che sveglia
 	Bluetooth_Exit();
 
 	if (gPrefsSettings.getBool("recoverVolBoot", false)) {
