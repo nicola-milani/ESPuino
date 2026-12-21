@@ -7,6 +7,10 @@
 #include <driver/rtc_io.h>
 
 #include "AudioPlayer.h"
+#include "DiarioBox.h"
+#ifdef MEASURE_BATTERY_VOLTAGE
+	#include "Battery.h"
+#endif
 #include "Log.h"
 #include "OrologioBox.h"
 #include "SdCard.h"
@@ -168,6 +172,7 @@ bool riproduciMessaggioNanna() {
 // Il box si addormenta solo quando il messaggio e' finito: prima chiedeva
 // il sonno subito e il messaggio non si sentiva. Lo controlla il Cyclic.
 bool gDormiDopoMessaggio = false;
+bool gSonnoPerNanna = false; // per il diario: perche' il box si addormenta
 uint32_t gMessaggioIniziato = 0;
 constexpr uint32_t MESSAGGIO_MAX_MS = 90000; // un messaggio lungo non tiene sveglio il box
 
@@ -179,6 +184,7 @@ void messaggioEPoiDormi() {
 		gDormiDopoMessaggio = true;
 		gMessaggioIniziato = millis();
 	} else {
+		gSonnoPerNanna = true;
 		System_RequestSleep();
 	}
 }
@@ -192,6 +198,7 @@ void controllaSonnoDopoMessaggio() {
 	if ((passati > 1500 && finito) || passati > MESSAGGIO_MAX_MS) {
 		gDormiDopoMessaggio = false;
 		Log_Println("Controllo genitori: messaggio finito, il box riposa", LOGLEVEL_NOTICE);
+		gSonnoPerNanna = true;
 		System_RequestSleep();
 	}
 }
@@ -248,6 +255,12 @@ void Box_AlimentaLed(bool acceso) {
 // risveglia da solo appena addormentato (21 dicembre 2026, dopo la nanna).
 // Il pull-up del dominio RTC invece resta acceso nel sonno.
 void Box_PrimaDelSonno(void) {
+#ifdef MEASURE_BATTERY_VOLTAGE
+	const bool scarica = Battery_IsCritical();
+#else
+	const bool scarica = false;
+#endif
+	Diario_Standby(gSonnoPerNanna ? "nanna" : (scarica ? "batteria scarica" : "inattivita' o timer"));
 	Box_AlimentaLed(false);
 #if defined(WAKEUP_BUTTON) && (WAKEUP_BUTTON >= 0)
 	if (rtc_gpio_is_valid_gpio((gpio_num_t) WAKEUP_BUTTON)) {
@@ -264,6 +277,7 @@ void Box_RegistroSenzaAttesa(void) {
 }
 
 void Box_SuonoAccensione(void) {
+	Diario_Accensione(); // [BOX] SD e orologio pronti: prima riga del diario
 	static const char *suono = "/sistema/accensione.mp3";
 	// Senza il file si tace: non e' un errore, e' un box senza suono di avvio.
 	if (!gFSystem.exists(suono)) {
@@ -295,6 +309,7 @@ void ControlloGenitoriBox_Init(void) {
 
 bool ControlloGenitoriBox_PuoPartire(const char *uid) {
 	if (gControllo == nullptr) {
+		Diario_Tessera(uid, "suona", true);
 		return true;
 	}
 	const box::Decisione d = gControllo->tagAppoggiato(adesso(), uid, box::Tipo::Storia);
@@ -310,10 +325,12 @@ bool ControlloGenitoriBox_PuoPartire(const char *uid) {
 			Log_Printf(LOGLEVEL_NOTICE, "Controllo genitori: ultima storia concessa, sfumo gli ultimi %d s",
 				gRegole.dissolvenzaSecondi);
 		}
+		Diario_Tessera(uid, d.dissolvenzaFinale ? "suona (ultima concessa)" : "suona", true);
 		return true;
 	}
 
 	// Riposo: messaggio a volume basso, poi il box si addormenta.
+	Diario_Tessera(uid, "fermata dalla nanna", false);
 	applicaVolume(d.volumeMassimo);
 	messaggioEPoiDormi();
 	return false;
@@ -322,6 +339,7 @@ bool ControlloGenitoriBox_PuoPartire(const char *uid) {
 // Chiamata dal loop: guarda quanto manca alla fine e cala il volume.
 void ControlloGenitoriBox_Cyclic(void) {
 	Orologio_Cyclic(); // [BOX] ora dal DS3231, e DS3231 riallineato dal WiFi
+	Diario_Cyclic();   // [BOX] rete del box aperta o chiusa
 	controllaSonnoDopoMessaggio();
 	if (!gDissolvenzaAttiva) {
 		return;
