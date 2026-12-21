@@ -793,8 +793,11 @@ bool Wlan_ValidateApSSID(String newSSID) {
 	return (len >= 1 && len <= 32);
 }
 
+#ifndef BOX_AP_SSID
+	#define BOX_AP_SSID "ESPuino"
+#endif
 const String Wlan_GetApSSID() {
-	return gPrefsSettings.getString("ApSSID", "ESPuino");
+	return gPrefsSettings.getString("ApSSID", BOX_AP_SSID); // [BOX] nome da settings-override.h
 }
 
 bool Wlan_SetApSSID(String newSSID) {
