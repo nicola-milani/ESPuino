@@ -455,7 +455,11 @@ void webserverStart(void) {
 			// load-time budget the heavy Bootstrap/jQuery/jstree/WebSocket app can exceed - causing the OS
 			// to report the connection attempt as failed. So AP-mode keeps serving the minimal,
 			// framework-free accesspoint.html, which is known to work reliably in that sandbox.
-			if (WiFi.getMode() == WIFI_STA) {
+			// [BOX] Modalita' viaggio: sulla rete del box la radice e' la pagina
+			// casa, se il box conosce gia' almeno una rete (cioe' non e' il primo
+			// avvio). Al primo avvio resta la pagina per configurare il WiFi,
+			// che comunque sta sempre anche su /wifi.
+			if (WiFi.getMode() == WIFI_STA || Wlan_NumSavedNetworks() > 0) {
 				// serve management.html in station-mode
 #ifdef NO_SDCARD
 				if (etag) {
@@ -492,6 +496,15 @@ void webserverStart(void) {
 					response->addHeader("ETag", gitRevShort);
 				}
 			}
+			request->send(response);
+		});
+
+		// [BOX] La pagina per configurare il WiFi, sempre raggiungibile: sulla
+		// rete del box la radice e' diventata la pagina casa.
+		wServer.on("/wifi", HTTP_GET, [](AsyncWebServerRequest *request) {
+			AsyncWebServerResponse *response = request->beginResponse(200, "text/html", (const uint8_t *) accesspoint_html_BIN, sizeof(accesspoint_html_BIN));
+			response->addHeader("Content-Encoding", "gzip");
+			response->addHeader("Cache-Control", "no-cache");
 			request->send(response);
 		});
 
@@ -3201,6 +3214,7 @@ static void handleGetStatoBox(AsyncWebServerRequest *request) {
 	ora["affidabile"] = !ControlloGenitoriBox_OraNonAffidabile();
 	root["riposoBloccato"] = ControlloGenitoriBox_RiposoBloccato();
 	root["nannaPronta"] = ControlloGenitoriBox_MessaggioNannaPronto(); // [BOX] c'e' un MP3 in /nanna
+	root["reteBox"] = (WiFi.getMode() & WIFI_AP) != 0; // [BOX] il box ha aperto la sua rete (modalita' viaggio)
 
 	String out;
 	serializeJson(doc, out);

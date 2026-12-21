@@ -755,6 +755,7 @@
 			<span>Ora del box <b style="color:var(--latte)" id="oraBox">--:--</b></span>
 			<a href="#" data-vai="orologio">Data e ora</a>
 			<a href="/avanzate">Impostazioni avanzate</a>
+			<a href="/wifi" id="linkWifi" hidden>WiFi di casa</a>
 		</div>
 		<footer class="versione" id="versioneBox"></footer>
 	</main>
@@ -927,6 +928,9 @@
 			E('misuraStato').textContent = s.batteriaBassa ? 'batteria quasi scarica' : '';
 			E('misuraRete').textContent = s.rete && s.rete.ssid ? s.rete.ssid : 'rete del box';
 			if (s.ora && s.ora.testo) { E('oraBox').textContent = s.ora.testo; }
+			// Modalita' viaggio: sulla rete del box si mostra il link alla
+			// pagina per collegare il box a un WiFi.
+			E('linkWifi').hidden = !s.reteBox;
 			// Quale firmware gira sul box: versione e ora di compilazione.
 			if (s.versione) {
 				E('versioneBox').textContent = 'Versione ' + s.versione
