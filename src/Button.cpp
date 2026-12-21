@@ -236,6 +236,17 @@ static const struct {
 	{4, 5, "btnMulti45", BUTTON_MULTI_45},
 };
 
+// [BOX] Comando di un tasto: quello salvato nella NVS, tranne la combinazione
+// della modalita' viaggio e la pressione lunga del tasto genitori, che usano
+// sempre il firmware. Il pannello /avanzate salva tutti i tasti insieme e puo'
+// azzerarle senza che nessuno se ne accorga (21 dicembre 2026).
+static uint8_t Box_ComandoTasto(const char *chiave, uint8_t predefinito) {
+	if (strcmp(chiave, "btnMulti04") == 0 || strcmp(chiave, "btnLong5") == 0) {
+		return predefinito;
+	}
+	return gPrefsSettings.getUChar(chiave, predefinito);
+}
+
 // Check for multi-button combinations and execute corresponding action
 static bool Button_HandleMultiButtonPress(void) {
 	for (const auto &combo : multiButtonCombos) {
@@ -245,7 +256,7 @@ static bool Button_HandleMultiButtonPress(void) {
 		if (gButtons[combo.btn1].isPressed && gButtons[combo.btn2].isPressed) {
 			gButtons[combo.btn1].isPressed = false;
 			gButtons[combo.btn2].isPressed = false;
-			Cmd_Action(gPrefsSettings.getUChar(combo.prefsKey, combo.defaultCmd));
+			Cmd_Action(Box_ComandoTasto(combo.prefsKey, combo.defaultCmd));
 			return true;
 		}
 	}
@@ -281,7 +292,7 @@ static void Button_HandleSinglePress(uint8_t i, unsigned long currentTimestamp) 
 	}
 
 	uint8_t Cmd_Short = gPrefsSettings.getUChar(buttonCmdConfig[i].prefsKeyShort, buttonCmdConfig[i].defaultShort);
-	uint8_t Cmd_Long = gPrefsSettings.getUChar(buttonCmdConfig[i].prefsKeyLong, buttonCmdConfig[i].defaultLong);
+	uint8_t Cmd_Long = Box_ComandoTasto(buttonCmdConfig[i].prefsKeyLong, buttonCmdConfig[i].defaultLong);
 	unsigned long const pressDuration = currentTimestamp - gButtons[i].lastPressedTimestamp;
 	bool const wasReleased = gButtons[i].lastReleasedTimestamp > gButtons[i].lastPressedTimestamp;
 
