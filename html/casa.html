@@ -1693,6 +1693,11 @@
 				dove.innerHTML = '<p>Il box non risponde. Riprova fra poco.</p>';
 				return;
 			}
+			// Il diario vecchio c'e' solo dopo il primo svecchiamento (1 MB).
+			fetch('/explorer?path=%2Fsistema', { cache: 'no-store' }).then(r => r.json()).then(f => {
+				const c = E('linkDiarioVecchio');
+				if (c) { c.hidden = !(Array.isArray(f) && f.some(x => x && x.name === 'diario-vecchio.csv')); }
+			}).catch(() => {});
 			const nomi = {};
 			(Array.isArray(tessere) ? tessere : []).forEach(t => { if (t && t.id) { nomi[t.id] = nomeTessera(t); } });
 			const top = (Array.isArray(contatori) ? contatori : []).sort((x, y) => y.volte - x.volte).slice(0, 10);
@@ -1723,8 +1728,8 @@
 				<h3>Ultimi eventi</h3>
 				<div class="elenco" id="elencoDiario"><p>Un momento…</p></div>
 				<p style="color:var(--latte-spento)">Scarica:
-					<a style="color:var(--latte)" href="/explorerdownload?path=%2Fsistema%2Fdiario.csv">diario.csv</a> ·
-					<a style="color:var(--latte)" href="/explorerdownload?path=%2Fsistema%2Fdiario-vecchio.csv">diario-vecchio.csv</a></p>
+					<a style="color:var(--latte)" href="/explorerdownload?path=%2Fsistema%2Fdiario.csv">diario.csv</a><span id="linkDiarioVecchio" hidden> ·
+					<a style="color:var(--latte)" href="/explorerdownload?path=%2Fsistema%2Fdiario-vecchio.csv">diario-vecchio.csv</a></span></p>
 				<button class="primario" data-chiudi>Chiudi</button>`),
 			tessere: () => (setTimeout(mostraTessere, 0), `
 				<h2 id="foglioTitolo">Le tessere</h2>
