@@ -273,6 +273,17 @@ void Box_SuonoAccensione(void) {
 	AudioPlayer_SetPlaylist(suono, 0, SINGLE_TRACK, 0);
 }
 
+void Box_SuonaAvviso(const char *percorso) {
+	if (percorso == nullptr || !gFSystem.exists(percorso)) {
+		return;
+	}
+	// L'annuncio di ESPuino suona solo sopra qualcosa in riproduzione: a box
+	// fermo resterebbe muto, quindi si parte come brano singolo.
+	if (!AudioPlayer_PlayAnnouncement(percorso)) {
+		AudioPlayer_SetPlaylist(percorso, 0, SINGLE_TRACK, 0);
+	}
+}
+
 void ControlloGenitoriBox_Init(void) {
 	Box_AlimentaLed(true);
 	gVolumeMassimoGenitori = AudioPlayer_GetMaxVolumeSpeaker();

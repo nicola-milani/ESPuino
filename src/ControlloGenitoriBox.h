@@ -31,6 +31,10 @@ void Box_RegistroSenzaAttesa(void);
 // ESPuino non ne ha uno, e PlayAnnouncement suona solo interrompendo un brano.
 void Box_SuonoAccensione(void);
 
+// [BOX] Suona un avviso di sistema: sopra quello che sta suonando (annuncio)
+// oppure, a box fermo, come brano singolo. Senza il file si tace.
+void Box_SuonaAvviso(const char *percorso);
+
 // Carica regole e stato dalla memoria non volatile. Da chiamare in setup().
 void ControlloGenitoriBox_Init(void);
 
