@@ -1667,10 +1667,11 @@
 			return `${due(d.getUTCDate())}/${due(d.getUTCMonth() + 1)} ${due(d.getUTCHours())}:${due(d.getUTCMinutes())}`;
 		}
 		function testoEvento(c, nomi) {
-			const [, evento, a = '', b = '', d = ''] = c;
+			const [, evento, a = '', b = '', d = '', f = ''] = c;
 			const extra = (...x) => x.filter(Boolean).map(esc).join(' · ');
 			switch (evento) {
-				case 'accensione': return '⚡ Acceso · ' + extra(a, b, d);
+				case 'accensione': return '⚡ Acceso · ' + extra(a, b, d) + (f ? ' · ⚠️ ' + esc(f) : '');
+				case 'riavvio': return '🔄 Riavvio · ' + extra(a);
 				case 'standby': return '💤 Addormentato · ' + extra(a, b);
 				case 'tessera': return '🏷️ ' + extra(nomi[a] || (b ? nomeLeggibile(b) : a), d);
 				case 'rete del box aperta': return '📶 Rete del box aperta · ' + extra(a);

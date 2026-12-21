@@ -271,6 +271,7 @@ void Box_PrimaDelSonno(void) {
 }
 
 void Box_RegistroSenzaAttesa(void) {
+	Diario_FaseAvvio(); // [BOX] primo passo del setup: segnalino per il diario
 #if ARDUINO_USB_CDC_ON_BOOT && ARDUINO_USB_MODE
 	Serial.setTxTimeoutMs(0);
 #endif

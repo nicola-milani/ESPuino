@@ -47,6 +47,17 @@ std::string rigaDiario(const DataOra &quando, bool oraAffidabile, std::initializ
 	return riga;
 }
 
+std::string fasePrecedente(int fase) {
+	switch (fase) {
+		case FASE_AVVIO:
+			return "la volta prima si e' bloccato durante l'avvio";
+		case FASE_ACCESO:
+			return "la volta prima era acceso: spento con l'interruttore o bloccato";
+		default:
+			return "";
+	}
+}
+
 std::string motivoAccensione(int resetReason, int wakeupCause) {
 	switch (resetReason) {
 		case 1:

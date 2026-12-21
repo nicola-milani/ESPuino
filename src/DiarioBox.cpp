@@ -16,6 +16,7 @@
 #endif
 
 #include <WiFi.h>
+#include <atomic>
 #include <esp_sleep.h>
 #include <esp_system.h>
 #include <nvs.h>
@@ -25,6 +26,8 @@ static_assert(ESP_RST_POWERON == 1 && ESP_RST_SW == 3 && ESP_RST_DEEPSLEEP == 8 
 	"Diario.cpp traduce i valori di esp_reset_reason_t: sono cambiati");
 static_assert(ESP_SLEEP_WAKEUP_EXT0 == 2 && ESP_SLEEP_WAKEUP_TIMER == 4,
 	"Diario.cpp traduce i valori di esp_sleep_wakeup_cause_t: sono cambiati");
+
+extern std::atomic<bool> System_Rebooting; // System.cpp
 
 namespace {
 
@@ -37,7 +40,14 @@ struct Contatore {
 	int64_t ultima; // secondi dal 1970 (ora locale), 0 se l'ora non era affidabile
 };
 
+const char *SPAZIO_FASE = "boxDiario"; // namespace NVS del segnalino
+constexpr uint32_t ACCENSIONE_ATTESA_MS = 8000; // al massimo, per l'ora del DS3231
+
 SemaphoreHandle_t gMutex = nullptr;
+int gFasePrecedente = box::FASE_NESSUNA;
+bool gAccensioneDaScrivere = false;
+uint32_t gAccensioneMs = 0;
+std::string gMotivoAccensione;
 const char *gMotivoRete = nullptr;
 bool gReteAperta = false;
 
@@ -128,16 +138,44 @@ std::string volt() {
 #endif
 }
 
+void segnaFase(int fase) {
+	nvs_handle_t h;
+	if (nvs_open(SPAZIO_FASE, NVS_READWRITE, &h) == ESP_OK) {
+		nvs_set_u8(h, "fase", static_cast<uint8_t>(fase));
+		nvs_commit(h);
+		nvs_close(h);
+	}
+}
+
 } // namespace
 
+void Diario_FaseAvvio(void) {
+	nvs_handle_t h;
+	if (nvs_open(SPAZIO_FASE, NVS_READONLY, &h) == ESP_OK) {
+		uint8_t f = 0;
+		if (nvs_get_u8(h, "fase", &f) == ESP_OK) {
+			gFasePrecedente = f;
+		}
+		nvs_close(h);
+	}
+	segnaFase(box::FASE_AVVIO);
+}
+
 void Diario_Accensione(void) {
-	const std::string motivo = box::motivoAccensione(static_cast<int>(esp_reset_reason()),
+	segnaFase(box::FASE_ACCESO);
+	gMotivoAccensione = box::motivoAccensione(static_cast<int>(esp_reset_reason()),
 		static_cast<int>(esp_sleep_get_wakeup_cause()));
-	scrivi({"accensione", motivo, volt(), std::string("firmware ") + boxVersione});
+	gAccensioneMs = millis();
+	gAccensioneDaScrivere = true;
 }
 
 void Diario_Standby(const char *motivo) {
-	scrivi({"standby", motivo ? motivo : "", volt()});
+	segnaFase(box::FASE_SPEGNIMENTO);
+	if (System_Rebooting) {
+		scrivi({"riavvio", volt()});
+	} else {
+		scrivi({"standby", motivo ? motivo : "", volt()});
+	}
 }
 
 void Diario_Tessera(const char *uid, const char *esito, bool suona) {
@@ -152,6 +190,15 @@ void Diario_MotivoRete(const char *motivo) {
 }
 
 void Diario_Cyclic(void) {
+	if (gAccensioneDaScrivere) {
+		box::DataOra d;
+		time_t epoca;
+		if (oraDelBox(d, epoca) || millis() - gAccensioneMs > ACCENSIONE_ATTESA_MS) {
+			gAccensioneDaScrivere = false;
+			scrivi({"accensione", gMotivoAccensione, volt(), std::string("firmware ") + boxVersione,
+				box::fasePrecedente(gFasePrecedente)});
+		}
+	}
 	static uint32_t ultimoControllo = 0;
 	if (millis() - ultimoControllo < 1000) {
 		return;

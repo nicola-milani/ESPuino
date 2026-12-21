@@ -5,7 +5,11 @@
 #include <Arduino.h>
 #include <functional>
 
-// All'accensione: motivo, tensione della cella, versione del firmware.
+// All'inizio del setup: legge fin dove era arrivata l'accensione precedente
+// e mette il segnalino "avvio".
+void Diario_FaseAvvio(void);
+// A fine setup: segnalino "acceso". La riga (motivo, cella, versione, volta
+// precedente) si scrive dal Cyclic appena c'e' l'ora del DS3231.
 void Diario_Accensione(void);
 // Prima del deep sleep: perche' il box si addormenta.
 void Diario_Standby(const char *motivo);
