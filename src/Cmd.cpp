@@ -12,6 +12,7 @@
 #include "Mqtt.h"
 #include "Queues.h"
 #include "ControlloGenitoriBox.h" // [BOX] Box_SuonaAvviso
+#include "DiarioBox.h"            // [BOX] perche' si apre la rete del box
 #include "SdCard.h" // [BOX] per il suono della modalita' configurazione
 #include "System.h"
 #include "Wlan.h"
@@ -205,6 +206,7 @@ void Cmd_Action(const uint16_t mod) {
 		// La chiama la pressione lunga del tasto genitori, che sta incassato
 		// sotto la scatola: il bambino non ci arriva.
 		case CMD_BOX_MODO_CONFIG: {
+			Diario_MotivoRete("tasto genitori");
 			System_SetOperationMode(OPMODE_NORMAL);
 			Wlan_ForceAccessPoint();
 			System_IndicateOk();
@@ -222,6 +224,7 @@ void Cmd_Action(const uint16_t mod) {
 				break;
 			}
 			Log_Println("Modalita' viaggio: apro la rete del box", LOGLEVEL_NOTICE);
+			Diario_MotivoRete("combinazione di tasti");
 			System_SetOperationMode(OPMODE_NORMAL);
 			Wlan_ForceAccessPoint();
 			System_IndicateOk();
