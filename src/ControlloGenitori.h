@@ -118,4 +118,10 @@ private:
 	Stato stato_;
 };
 
+// Un file vale come messaggio della nanna se e' un MP3 vero: niente file
+// nascosti (i "._" e la .DS_Store che il Mac lascia sulla scheda), niente
+// altri formati. Senza nessun messaggio la nanna non si attiva: il box si
+// addormenterebbe in silenzio e sembrerebbe rotto.
+bool eMessaggioNanna(const char *nome);
+
 } // namespace box

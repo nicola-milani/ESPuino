@@ -276,4 +276,16 @@ bool ControlloGenitori::riposoBloccato(const Orario &ora) const {
 	return !inCorso && usate >= f.storieConcesse;
 }
 
+bool eMessaggioNanna(const char *nome) {
+	if (nome == nullptr || nome[0] == '\0' || nome[0] == '.') {
+		return false;
+	}
+	const size_t n = strlen(nome);
+	if (n <= 4) {
+		return false;
+	}
+	const char *est = nome + n - 4;
+	return est[0] == '.' && (est[1] == 'm' || est[1] == 'M') && (est[2] == 'p' || est[2] == 'P') && est[3] == '3';
+}
+
 } // namespace box

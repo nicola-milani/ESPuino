@@ -141,7 +141,7 @@ bool riproduciMessaggioNanna() {
 	uint32_t visti = 0;
 	File file = cartella.openNextFile();
 	while (file) {
-		if (!file.isDirectory() && file.size() > 0) {
+		if (!file.isDirectory() && file.size() > 0 && box::eMessaggioNanna(file.name())) {
 			visti++;
 			if (esp_random() % visti == 0) {
 				snprintf(scelto, sizeof(scelto), "%s", file.path());
@@ -321,6 +321,22 @@ void ControlloGenitoriBox_StoriaFinita(void) {
 	}
 	gControllo->storiaFinita(adesso());
 	salvaStato();
+}
+
+// [BOX] C'e' almeno un MP3 in /nanna? Senza, la nanna non si attiva.
+bool ControlloGenitoriBox_MessaggioNannaPronto(void) {
+	File cartella = gFSystem.open(CARTELLA_NANNA);
+	if (!cartella || !cartella.isDirectory()) {
+		return false;
+	}
+	File file = cartella.openNextFile();
+	while (file) {
+		if (!file.isDirectory() && file.size() > 0 && box::eMessaggioNanna(file.name())) {
+			return true;
+		}
+		file = cartella.openNextFile();
+	}
+	return false;
 }
 
 bool ControlloGenitoriBox_RiposoBloccato(void) {

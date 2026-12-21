@@ -52,6 +52,9 @@ bool ControlloGenitoriBox_RiposoBloccato(void);
 // Per la web UI: l'ora del box non e' attendibile, il blocco e' al massimo.
 bool ControlloGenitoriBox_OraNonAffidabile(void);
 
+// Per la web UI: c'e' almeno un MP3 in /nanna. Senza, la nanna non si attiva.
+bool ControlloGenitoriBox_MessaggioNannaPronto(void);
+
 // "Nanna adesso" dalla web UI: minuti = 30/60/90, 0 = fino al mattino.
 void ControlloGenitoriBox_NannaAdesso(int minuti);
 void ControlloGenitoriBox_AnnullaNanna(void);

@@ -3200,6 +3200,7 @@ static void handleGetStatoBox(AsyncWebServerRequest *request) {
 	ora["fuso"] = System_GetTimeZone();
 	ora["affidabile"] = !ControlloGenitoriBox_OraNonAffidabile();
 	root["riposoBloccato"] = ControlloGenitoriBox_RiposoBloccato();
+	root["nannaPronta"] = ControlloGenitoriBox_MessaggioNannaPronto(); // [BOX] c'e' un MP3 in /nanna
 
 	String out;
 	serializeJson(doc, out);
@@ -3262,6 +3263,12 @@ static void handlePostGenitori(AsyncWebServerRequest *request, JsonVariant &json
 		return;
 	}
 	if (obj["nannaMinuti"].is<int>()) {
+		// [BOX] Senza un messaggio in /nanna il box si addormenterebbe in
+		// silenzio e sembrerebbe rotto: la nanna non si attiva.
+		if (!ControlloGenitoriBox_MessaggioNannaPronto()) {
+			request->send(409, "text/plain; charset=utf-8", "manca il messaggio della nanna in /nanna");
+			return;
+		}
 		ControlloGenitoriBox_NannaAdesso(obj["nannaMinuti"].as<int>());
 		request->send(200, "text/plain; charset=utf-8", "ok");
 		return;

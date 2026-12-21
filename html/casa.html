@@ -425,6 +425,10 @@
 			font-weight: 600;
 			cursor: pointer;
 		}
+		.scelta:disabled {
+			opacity: 0.4;
+			cursor: not-allowed;
+		}
 
 		.scelta[aria-pressed="true"] {
 			border-color: var(--ambra);
@@ -1559,6 +1563,18 @@
 		   qui si manda solo l'azione. "Fino al mattino" non e' un numero di
 		   minuti scelto a caso - lo sa il box, che ha l'ora del mattino fra
 		   le sue regole: si manda 0 e ci pensa lui. */
+		// Senza un MP3 in /nanna la nanna non si attiva (lo dice /stato,
+		// nannaPronta): i tasti si spengono e si spiega perche'.
+		async function controllaNanna() {
+			let pronta = true;
+			try { pronta = (await (await fetch('/stato', { cache: 'no-store' })).json()).nannaPronta !== false; }
+			catch (e) { return; }
+			const avviso = E('avvisoNanna');
+			if (!avviso) { return; }
+			avviso.hidden = pronta;
+			document.querySelectorAll('#foglioCorpo .scelta[data-nanna]').forEach(b => { b.disabled = !pronta; });
+		}
+
 		async function nanna(valore) {
 			const esito = E('esitoNanna');
 			// 0 = fino al mattino: lo dice il firmware stesso nel suo log.
@@ -1572,6 +1588,11 @@
 					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify(richiesta)
 				});
+				if (r.status === 409) {
+					if (esito) { esito.textContent = 'Manca il messaggio della nanna: carica un MP3 nella cartella nanna.'; }
+					controllaNanna();
+					return;
+				}
 				if (!r.ok) { throw new Error(r.status); }
 				if (esito) {
 					esito.textContent = (valore === 'annulla')
@@ -1636,7 +1657,7 @@
 				<p class="nota" id="contaTessere"></p>
 				<p class="nota">Tocca una tessera per cambiarle la storia o dimenticarla.</p>
 				<button class="secondario" data-chiudi>Chiudi</button>`),
-			nanna: () => `
+			nanna: () => (setTimeout(controllaNanna, 0), '') + `
 				<h2 id="foglioTitolo">Nanna</h2>
 				<p>Blocca subito, senza toccare le fasce impostate.</p>
 				<div class="scelte">
@@ -1645,6 +1666,9 @@
 					<button class="scelta" data-nanna="90">90 minuti</button>
 					<button class="scelta" data-nanna="mattino">Fino al mattino</button>
 				</div>
+				<p class="nota" id="avvisoNanna" hidden>Manca il messaggio della nanna: senza,
+				il box si addormenterebbe in silenzio. Carica un MP3 nella cartella
+				<b>nanna</b> della microSD (con l'FTP o da Avanzate).</p>
 				<button class="secondario" data-nanna="annulla">Togli il blocco</button>
 				<button class="primario" data-poi="fasce">Imposta le fasce di riposo</button>
 				<button class="secondario" data-chiudi>Chiudi</button>
