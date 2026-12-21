@@ -11,6 +11,7 @@
 #include "Log.h"
 #include "Mqtt.h"
 #include "Queues.h"
+#include "ControlloGenitoriBox.h" // [BOX] Box_SuonaAvviso
 #include "SdCard.h" // [BOX] per il suono della modalita' configurazione
 #include "System.h"
 #include "Wlan.h"
@@ -207,9 +208,24 @@ void Cmd_Action(const uint16_t mod) {
 			System_SetOperationMode(OPMODE_NORMAL);
 			Wlan_ForceAccessPoint();
 			System_IndicateOk();
-			if (gFSystem.exists("/sistema/modalita-configurazione.mp3")) {
-				AudioPlayer_PlayAnnouncement("/sistema/modalita-configurazione.mp3");
+			Box_SuonaAvviso("/sistema/modalita-configurazione.mp3");
+			break;
+		}
+
+		// [BOX] Modalita' viaggio: «da capo» + «avanti» insieme, solo nel primo
+		// minuto dall'accensione (come l'FTP di ESPuino nei primi 30 s). Apre la
+		// rete del box anche a casa, per le prove. Dopo il primo minuto la
+		// combinazione non fa niente: un bambino che gioca coi tasti non apre reti.
+		case CMD_BOX_MODO_VIAGGIO: {
+			if (millis() > 60000) {
+				Log_Println("Modalita' viaggio: si apre solo nel primo minuto dall'accensione", LOGLEVEL_NOTICE);
+				break;
 			}
+			Log_Println("Modalita' viaggio: apro la rete del box", LOGLEVEL_NOTICE);
+			System_SetOperationMode(OPMODE_NORMAL);
+			Wlan_ForceAccessPoint();
+			System_IndicateOk();
+			Box_SuonaAvviso("/sistema/modalita-viaggio.mp3");
 			break;
 		}
 
