@@ -156,7 +156,42 @@ bool riproduciMessaggioNanna() {
 	}
 
 	Log_Printf(LOGLEVEL_NOTICE, "Controllo genitori: riposo, riproduco %s", scelto);
-	return AudioPlayer_PlayAnnouncement(scelto);
+	// Come il suono di accensione: un brano solo, che parte anche a box
+	// fermo. L'annuncio di ESPuino suona solo sopra qualcosa che sta gia'
+	// suonando, quindi a box fermo restava muto (21 dicembre).
+	AudioPlayer_SetPlaylist(scelto, 0, SINGLE_TRACK, 0);
+	return true;
+}
+
+// Il box si addormenta solo quando il messaggio e' finito: prima chiedeva
+// il sonno subito e il messaggio non si sentiva. Lo controlla il Cyclic.
+bool gDormiDopoMessaggio = false;
+uint32_t gMessaggioIniziato = 0;
+constexpr uint32_t MESSAGGIO_MAX_MS = 90000; // un messaggio lungo non tiene sveglio il box
+
+void messaggioEPoiDormi() {
+	if (gDormiDopoMessaggio) {
+		return; // il messaggio sta gia' suonando: una tessera in piu' non lo ricomincia
+	}
+	if (riproduciMessaggioNanna()) {
+		gDormiDopoMessaggio = true;
+		gMessaggioIniziato = millis();
+	} else {
+		System_RequestSleep();
+	}
+}
+
+void controllaSonnoDopoMessaggio() {
+	if (!gDormiDopoMessaggio) {
+		return;
+	}
+	const uint32_t passati = millis() - gMessaggioIniziato;
+	const bool finito = gPlayProperties.playlistFinished || gPlayProperties.playMode == NO_PLAYLIST;
+	if ((passati > 1500 && finito) || passati > MESSAGGIO_MAX_MS) {
+		gDormiDopoMessaggio = false;
+		Log_Println("Controllo genitori: messaggio finito, il box riposa", LOGLEVEL_NOTICE);
+		System_RequestSleep();
+	}
 }
 
 void applicaDecisione(const box::Decisione &d) {
@@ -253,14 +288,14 @@ bool ControlloGenitoriBox_PuoPartire(const char *uid) {
 
 	// Riposo: messaggio a volume basso, poi il box si addormenta.
 	applicaVolume(d.volumeMassimo);
-	riproduciMessaggioNanna();
-	System_RequestSleep();
+	messaggioEPoiDormi();
 	return false;
 }
 
 // Chiamata dal loop: guarda quanto manca alla fine e cala il volume.
 void ControlloGenitoriBox_Cyclic(void) {
 	Orologio_Cyclic(); // [BOX] ora dal DS3231, e DS3231 riallineato dal WiFi
+	controllaSonnoDopoMessaggio();
 	if (!gDissolvenzaAttiva) {
 		return;
 	}
@@ -301,8 +336,7 @@ bool ControlloGenitoriBox_PuoComandare(void) {
 		}
 		return true;
 	}
-	riproduciMessaggioNanna();
-	System_RequestSleep();
+	messaggioEPoiDormi();
 	return false;
 }
 
