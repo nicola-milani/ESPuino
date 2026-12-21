@@ -4,6 +4,8 @@
 
 #include "ControlloGenitoriBox.h"
 
+#include <driver/rtc_io.h>
+
 #include "AudioPlayer.h"
 #include "Log.h"
 #include "OrologioBox.h"
@@ -238,6 +240,20 @@ void Box_AlimentaLed(bool acceso) {
 	digitalWrite(BOX_LED_PWR, acceso ? HIGH : LOW);
 #else
 	(void) acceso;
+#endif
+}
+
+// [BOX] Nel deep sleep il pull-up digitale del tasto play (pin che sveglia,
+// ext0 a livello basso) si spegne: il pin galleggia, legge basso e il box si
+// risveglia da solo appena addormentato (21 dicembre 2026, dopo la nanna).
+// Il pull-up del dominio RTC invece resta acceso nel sonno.
+void Box_PrimaDelSonno(void) {
+	Box_AlimentaLed(false);
+#if defined(WAKEUP_BUTTON) && (WAKEUP_BUTTON >= 0)
+	if (rtc_gpio_is_valid_gpio((gpio_num_t) WAKEUP_BUTTON)) {
+		rtc_gpio_pullup_en((gpio_num_t) WAKEUP_BUTTON);
+		rtc_gpio_pulldown_dis((gpio_num_t) WAKEUP_BUTTON);
+	}
 #endif
 }
 

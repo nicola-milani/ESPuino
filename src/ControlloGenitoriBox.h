@@ -16,6 +16,11 @@
 // deep sleep: un WS2812 assorbe ~1 mA anche spento).
 void Box_AlimentaLed(bool acceso);
 
+// [BOX] Da chiamare subito prima del deep sleep: spegne il LED e tiene alto,
+// col pull-up RTC, il tasto che sveglia (altrimenti galleggia e il box si
+// risveglia da solo).
+void Box_PrimaDelSonno(void);
+
 // [BOX] Il registro esce dalla USB nativa (HWCDC). Se la USB e' collegata a
 // un computer ma nessuno legge la porta, ogni scrittura aspettava fino a
 // 100 ms e il box finiva per bloccarsi del tutto (16 dicembre 2026, al
