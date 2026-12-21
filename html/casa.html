@@ -754,6 +754,7 @@
 		<div class="servizio">
 			<span>Ora del box <b style="color:var(--latte)" id="oraBox">--:--</b></span>
 			<a href="#" data-vai="orologio">Data e ora</a>
+			<a href="#" data-apre="diario">Diario</a>
 			<a href="/avanzate">Impostazioni avanzate</a>
 			<a href="/wifi" id="linkWifi" hidden>WiFi di casa</a>
 		</div>
@@ -1636,6 +1637,73 @@
 		const storie = ['La volpe e il bosco', 'Il drago gentile', 'La bambina e la luna', 'Tre pesci curiosi'];
 		const canzoni = ['Ninna nanna della sera', 'Il ballo del gatto', 'Filastrocca dei colori'];
 
+		/* ---------- diario del box ---------- */
+		// Una riga di /sistema/diario.csv: campi separati da ;, quelli con ; o
+		// virgolette stanno fra virgolette (raddoppiate dentro).
+		function campiDiario(riga) {
+			const campi = [];
+			let c = '', dentro = false;
+			for (let i = 0; i < riga.length; i++) {
+				const ch = riga[i];
+				if (dentro) {
+					if (ch === '"' && riga[i + 1] === '"') { c += '"'; i++; }
+					else if (ch === '"') { dentro = false; }
+					else { c += ch; }
+				} else if (ch === '"') { dentro = true; }
+				else if (ch === ';') { campi.push(c); c = ''; }
+				else { c += ch; }
+			}
+			campi.push(c);
+			return campi;
+		}
+		function quandoDiario(t) {
+			const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)/.exec(t || '');
+			return m ? `${m[3]}/${m[2]} ${m[4]}:${m[5]}` : 'ora ?';
+		}
+		function quandoEpoca(sec) {
+			if (!sec) { return ''; }
+			const d = new Date(sec * 1000); // ora del box, gia' locale: si legge in UTC
+			const due = n => String(n).padStart(2, '0');
+			return `${due(d.getUTCDate())}/${due(d.getUTCMonth() + 1)} ${due(d.getUTCHours())}:${due(d.getUTCMinutes())}`;
+		}
+		function testoEvento(c, nomi) {
+			const [, evento, a = '', b = '', d = ''] = c;
+			const extra = (...x) => x.filter(Boolean).map(esc).join(' · ');
+			switch (evento) {
+				case 'accensione': return '⚡ Acceso · ' + extra(a, b, d);
+				case 'standby': return '💤 Addormentato · ' + extra(a, b);
+				case 'tessera': return '🏷️ ' + extra(nomi[a] || (b ? nomeLeggibile(b) : a), d);
+				case 'rete del box aperta': return '📶 Rete del box aperta · ' + extra(a);
+				case 'rete del box chiusa': return '📶 Rete del box chiusa';
+				default: return extra(evento, a, b, d);
+			}
+		}
+		async function mostraDiario() {
+			const dove = E('elencoDiario'), classifica = E('classificaTessere');
+			if (!dove) { return; }
+			let testo, contatori, tessere;
+			try {
+				[testo, contatori, tessere] = await Promise.all([
+					fetch('/diario', { cache: 'no-store' }).then(r => r.text()),
+					fetch('/contatori', { cache: 'no-store' }).then(r => r.json()),
+					fetch('/rfid', { cache: 'no-store' }).then(r => r.json()),
+				]);
+			} catch (e) {
+				dove.innerHTML = '<p>Il box non risponde. Riprova fra poco.</p>';
+				return;
+			}
+			const nomi = {};
+			(Array.isArray(tessere) ? tessere : []).forEach(t => { if (t && t.id) { nomi[t.id] = nomeTessera(t); } });
+			const top = (Array.isArray(contatori) ? contatori : []).sort((x, y) => y.volte - x.volte).slice(0, 10);
+			classifica.innerHTML = top.length ? top.map(c => `<div class="voce"><span>${esc(nomi[c.id] || c.id)}</span>`
+				+ `<small>${c.volte} ${c.volte === 1 ? 'volta' : 'volte'}${c.ultima ? ' · ' + quandoEpoca(c.ultima) : ''}</small></div>`).join('')
+				: '<p>Ancora nessuna tessera ascoltata.</p>';
+			const righe = testo.split('\n').filter(r => r.trim()).map(campiDiario).reverse().slice(0, 80);
+			dove.innerHTML = righe.length ? righe.map(c => `<div class="voce"><span>${testoEvento(c, nomi)}</span>`
+				+ `<small>${quandoDiario(c[0])}</small></div>`).join('')
+				: '<p>Il diario è vuoto.</p>';
+		}
+
 		const pannelli = {
 			nuova: () => `
 				<h2 id="foglioTitolo">Nuova tessera</h2>
@@ -1647,6 +1715,15 @@
 				<button class="secondario" data-chiudi>Chiudi</button>`,
 			storia: () => avviaAssociazione('storia'),
 			musica: () => avviaAssociazione('musica'),
+			diario: () => (setTimeout(mostraDiario, 0), `
+				<h2 id="foglioTitolo">Diario del box</h2>
+				<h3>Le più ascoltate</h3>
+				<div class="elenco" id="classificaTessere"><p>Un momento…</p></div>
+				<h3>Ultimi eventi</h3>
+				<div class="elenco" id="elencoDiario"><p>Un momento…</p></div>
+				<p><a href="/explorerdownload?path=%2Fsistema%2Fdiario.csv">Scarica il diario</a> ·
+					<a href="/explorerdownload?path=%2Fsistema%2Fdiario-vecchio.csv">diario-vecchio.csv</a></p>
+				<button class="primario" data-chiudi>Chiudi</button>`),
 			tessere: () => (setTimeout(mostraTessere, 0), `
 				<h2 id="foglioTitolo">Le tessere</h2>
 				<p class="nota">Appoggia una tessera sul box per vedere cosa fa, oppure cercala qui.</p>
@@ -1724,7 +1801,7 @@
 
 		document.addEventListener('click', (e) => {
 			const apreBtn = e.target.closest('[data-apre]');
-			if (apreBtn) { apri(pannelli[apreBtn.dataset.apre]()); return; }
+			if (apreBtn) { e.preventDefault(); apri(pannelli[apreBtn.dataset.apre]()); return; }
 			const poi = e.target.closest('[data-poi]');
 			if (poi) { apri(pannelli[poi.dataset.poi]()); return; }
 			if (e.target.closest('[data-chiudi]')) { chiudi(); return; }

@@ -5,6 +5,7 @@
 
 #include "ArduinoJson.h"
 #include "ControlloGenitoriBox.h" // [BOX] task 6
+#include "DiarioBox.h"            // [BOX] diario del box e contatori delle tessere
 #include "AsyncJson.h"
 #include "AudioPlayer.h"
 #include "Battery.h"
@@ -106,6 +107,8 @@ static void handlePostMediaHubServers(AsyncWebServerRequest *request, JsonVarian
 static void handleDeleteMediaHubServers(AsyncWebServerRequest *request);
 static void handleGetGenitori(AsyncWebServerRequest *request);                      // [BOX] task 6
 static void handleGetStatoBox(AsyncWebServerRequest *request);                      // [BOX] task 9b
+static void handleGetDiarioBox(AsyncWebServerRequest *request);                     // [BOX] diario
+static void handleGetContatoriBox(AsyncWebServerRequest *request);                  // [BOX] diario
 static void handlePostFtpBox(AsyncWebServerRequest *request);                       // [BOX] FTP dal pulsante
 static void handlePostComando(AsyncWebServerRequest *request);                      // [BOX] task 9b
 static void handlePostFuso(AsyncWebServerRequest *request);                         // [BOX] task 9b
@@ -664,6 +667,8 @@ void webserverStart(void) {
 		// un websocket per riempire una schermata sarebbero tre occasioni di
 		// vederla a meta'.
 		wServer.on("/stato", HTTP_GET, handleGetStatoBox);
+		wServer.on("/diario", HTTP_GET, handleGetDiarioBox);       // [BOX] ultime righe del diario
+		wServer.on("/contatori", HTTP_GET, handleGetContatoriBox); // [BOX] quante volte ogni tessera
 		wServer.on("/ftp", HTTP_POST, handlePostFtpBox); // [BOX] apre la microSD in rete
 		// [BOX] task 9b: i tre tasti disegnati sulla pagina "casa" comandano il
 		// box davvero. ESPuino ha gia' una strada (websocket "controls"), ma
@@ -3220,6 +3225,28 @@ static void handleGetStatoBox(AsyncWebServerRequest *request) {
 	serializeJson(doc, out);
 	request->send(200, "application/json; charset=utf-8", out);
 	System_UpdateActivityTimer();
+}
+
+// [BOX] Diario del box: le ultime righe di /sistema/diario.csv (16 kB, circa
+// 250 eventi). Il file intero si scarica da /explorerdownload.
+static void handleGetDiarioBox(AsyncWebServerRequest *request) {
+	request->send(200, "text/plain; charset=utf-8", Diario_Ultimi(16 * 1024));
+}
+
+// [BOX] Contatori delle tessere: [{id, volte, ultima}], ultima in secondi
+// dal 1970 (ora del box), 0 se l'ora non era affidabile.
+static void handleGetContatoriBox(AsyncWebServerRequest *request) {
+	JsonDocument doc;
+	JsonArray elenco = doc.to<JsonArray>();
+	Diario_PerOgniContatore([&elenco](const char *id, uint32_t volte, long long ultima) {
+		JsonObject c = elenco.add<JsonObject>();
+		c["id"] = id;
+		c["volte"] = volte;
+		c["ultima"] = ultima;
+	});
+	String out;
+	serializeJson(doc, out);
+	request->send(200, "application/json; charset=utf-8", out);
 }
 
 // [BOX] task 6 — controllo genitori
