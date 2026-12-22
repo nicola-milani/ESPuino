@@ -32,7 +32,7 @@ static void boxPreparaSdMmc(void) {
 	SD_MMC.setPins(BOX_SD_CLK, BOX_SD_CMD, BOX_SD_D0);
 	pinMode(BOX_SD_D0, INPUT_PULLUP);
 	#else
-	boxPreparaSdMmc(); // [BOX]
+	pinMode(2, INPUT_PULLUP); // come ESPuino: D0 dell'ESP32 classico
 	#endif
 }
 #endif
