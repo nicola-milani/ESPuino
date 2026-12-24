@@ -178,6 +178,7 @@ static void RfidMfrc522_TaskImpl(Reader &reader) {
 				if (!sameCardReapplied || gPlayProperties.trackFinished || gPlayProperties.playlistFinished) { // Don't allow to send card to queue if it's the same card again if track or playlist is unfnished
 					xQueueSend(gRfidCardQueue, cardIdString.c_str(), 0);
 				} else {
+					Rfid_ContaLettura(); // [BOX] la stessa tessera riappoggiata: non passa dalla coda, ma e' una lettura
 					// If pause-button was pressed while card was not applied, playback could be active. If so: don't pause when card is reapplied again as the desired functionality would be reversed in this case.
 					if (gPlayProperties.pausePlay && System_GetOperationMode() != OPMODE_BLUETOOTH_SINK) {
 						AudioPlayer_SetTrackControl(PAUSEPLAY); // ... play/pause instead (but not for BT)

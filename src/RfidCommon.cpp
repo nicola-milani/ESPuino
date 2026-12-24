@@ -21,6 +21,14 @@
 unsigned long Rfid_LastRfidCheckTimestamp = 0;
 char gCurrentRfidTagId[cardIdStringSize] = ""; // No crap here as otherwise it could be shown in GUI
 char gOldRfidTagId[cardIdStringSize] = "X"; // Init with crap
+static std::atomic<uint32_t> rfidLetture{0}; // [BOX] vedi Rfid.h
+
+uint32_t Rfid_Letture(void) {
+	return rfidLetture.load();
+}
+void Rfid_ContaLettura(void) {
+	rfidLetture.fetch_add(1);
+}
 
 // Tries to lookup RFID-tag-string in NVS and extracts parameter from it if found
 void Rfid_PreferenceLookupHandler(void) {
@@ -36,6 +44,7 @@ void Rfid_PreferenceLookupHandler(void) {
 	if (rfidStatus == pdPASS) {
 		System_UpdateActivityTimer();
 		strncpy(gCurrentRfidTagId, rfidTagId, cardIdStringSize - 1);
+		Rfid_ContaLettura(); // [BOX] dopo l'id, mai prima
 		Log_Printf(LOGLEVEL_INFO, "%s: %s", rfidTagReceived, gCurrentRfidTagId);
 		Web_SendWebsocketData(0, WebsocketCodeType::CurrentRfid); // Push new rfidTagId to all websocket-clients
 		String s = "-1";

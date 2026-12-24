@@ -5,6 +5,12 @@ constexpr uint8_t cardIdStringSize = (cardIdSize * 3u) + 1u;
 
 extern char gCurrentRfidTagId[cardIdStringSize];
 
+// [BOX] Quante tessere il box ha letto dall'accensione, compresa la stessa
+// tessera riappoggiata mentre suona (che non passa dalla coda). La pagina
+// "casa" lo usa per aprire la scheda della tessera appoggiata.
+uint32_t Rfid_Letture(void);
+void Rfid_ContaLettura(void);
+
 // [BOX] task 4: conferma sonora della lettura di una tessera.
 void Box_SuonoTessera(bool riconosciuta);
 
