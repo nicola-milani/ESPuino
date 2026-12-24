@@ -3198,6 +3198,7 @@ static void handleGetStatoBox(AsyncWebServerRequest *request) {
 #endif
 	root["compilato"] = boxCompilato;
 	root["ultimaTessera"] = gCurrentRfidTagId;
+	root["letture"] = Rfid_Letture(); // [BOX] sale anche riappoggiando la stessa tessera
 	root["ultimaTesseraNota"] = (strlen(gCurrentRfidTagId) > 0)
 		&& (gPrefsRfid.getString(gCurrentRfidTagId, "-1").compareTo("-1") != 0);
 

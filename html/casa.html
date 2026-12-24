@@ -1291,13 +1291,21 @@
 				&& parole.every(p => semplifica(v.nome).includes(p)));
 		}
 		// Con l'elenco aperto, una tessera appoggiata sul box apre la sua
-		// scheda. partenza e' l'ultima tessera letta quando l'elenco si e'
-		// aperto (null = non ancora saputo): quella non conta, altrimenti si
-		// aprirebbe da sola la tessera che sta suonando.
+		// scheda. Il box dice quale tessera ha letto per ultima e quante
+		// letture ha fatto (letture): il contatore sale anche quando si
+		// riappoggia la tessera che sta gia' suonando, che altrimenti non si
+		// distinguerebbe da niente. partenza e' l'impronta di quando si e'
+		// aperto l'elenco (null = non ancora saputa). Un box senza contatore
+		// (firmware vecchio) ha impronta = solo la tessera.
+		function improntaLettura(stato) {
+			const id = (stato && stato.ultimaTessera) || '';
+			const n = stato && stato.letture;
+			return n === undefined || n === null ? String(id) : `${n}|${id}`;
+		}
 		function tesseraAppoggiata(partenza, stato) {
 			if (partenza === null) { return ''; }
 			const ultima = (stato && stato.ultimaTessera) || '';
-			return ultima && ultima !== partenza ? String(ultima) : '';
+			return ultima && improntaLettura(stato) !== partenza ? String(ultima) : '';
 		}
 		/* logica della microSD: fine */
 
@@ -1319,11 +1327,12 @@
 		async function mostraTessere() {
 			const dove = E('elencoTessere');
 			if (!dove) { return; }
-			let elenco, ultima = '';
+			let elenco, ultima = '', impronta = null;
 			try {
 				elenco = await (await fetch('/rfid', { cache: 'no-store' })).json();
 				const s = await (await fetch('/stato', { cache: 'no-store' })).json();
 				ultima = s.ultimaTessera || '';
+				impronta = improntaLettura(s);
 			} catch (e) {
 				dove.innerHTML = '<p>Il box non risponde. Riprova fra poco.</p>';
 				return;
@@ -1338,7 +1347,7 @@
 			vociTessere = tessere.map(t => ({ id: String(t.id), nome: nomeTessera(t), tipo: tipoTessera(t) }));
 			ultimaAllApertura = ultima;
 			disegnaTessere();
-			aspettaTessera(ultima);
+			aspettaTessera(impronta);
 		}
 
 		let vociTessere = [], ultimaAllApertura = '', filtroAttivo = 'tutte', cercaAttiva = '';
@@ -1372,7 +1381,7 @@
 				try { s = await (await fetch('/stato', { cache: 'no-store' })).json(); } catch (e) { return; }
 				const id = tesseraAppoggiata(partenza, s);
 				if (!id) { return; }
-				partenza = id;
+				partenza = improntaLettura(s);
 				if (tessereNote.has(id)) {
 					apri(schedaTessera(id));
 				} else {
